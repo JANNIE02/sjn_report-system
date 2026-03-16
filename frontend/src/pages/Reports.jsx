@@ -35,8 +35,8 @@ export default function Reports() {
     setTimeout(() => { window.print(); setTimeout(() => container.remove(), 1000); }, 300);
   };
 
-  const printAll     = () => doPrint(cls ? students.filter(s => s.class === cls) : students);
-  const printSingle  = () => { if (!selectedId) return alert("Select a student first."); doPrint(students.filter(s => s.id === selectedId)); };
+  const printAll    = () => doPrint(cls ? students.filter(s => s.class === cls) : students);
+  const printSingle = () => { if (!selectedId) return alert("Select a student first."); doPrint(students.filter(s => s.id === selectedId)); };
   const previewClass  = () => setPreview(cls ? students.filter(s => s.class === cls) : students);
   const previewSingle = () => { if (!selectedId) return alert("Select a student first."); setPreview(students.filter(s => s.id === selectedId)); };
   const clearPreview  = () => setPreview([]);
@@ -45,8 +45,8 @@ export default function Reports() {
     const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
     reader.onload = (evt) => {
-      const wb = XLSX.read(evt.target.result, { type:"binary" });
-      const ws = wb.Sheets[wb.SheetNames[0]];
+      const wb   = XLSX.read(evt.target.result, { type:"binary" });
+      const ws   = wb.Sheets[wb.SheetNames[0]];
       const data = XLSX.utils.sheet_to_json(ws, { defval:"" });
       if (!data.length) return alert("No data found.");
       setXlsRows(data); setXlsHeaders(Object.keys(data[0]));
@@ -76,7 +76,7 @@ export default function Reports() {
       added++;
     }
     setImportMsg(`✅ Imported ${added} students!`); setXlsRows([]); setXlsHeaders([]);
-    const fresh = await fetch(`${BASE}/students`).then(r => r.json());
+    const fresh = await fetch(`http://localhost:4000/api/students`).then(r => r.json());
     setStudents(fresh); setClasses([...new Set(fresh.map(s => s.class).filter(Boolean))].sort());
   };
 
@@ -96,12 +96,14 @@ export default function Reports() {
 
       <h1 style={{ fontSize:20, fontWeight:800, color:"#1a3a5c", marginBottom:22 }}>Reports</h1>
 
+      {/* Tabs */}
       <div style={{ display:"flex", borderBottom:"2px solid #d1dbe8", marginBottom:24 }}>
-        {[["print","🖨️ Print Reports"],["import","📥 Import from Excel"]].map(([key,label]) => (
+        {[["print","🖨️ Print Reports"],["marks","📊 Import Marks"],["import","📥 Import Students"]].map(([key,label]) => (
           <button key={key} onClick={() => setActiveTab(key)} style={{ padding:"10px 22px", fontSize:13, fontWeight:600, border:"none", background:"transparent", cursor:"pointer", color:activeTab===key?"#2563a8":"#6b7e96", borderBottom:activeTab===key?"2px solid #2563a8":"2px solid transparent", marginBottom:-2 }}>{label}</button>
         ))}
       </div>
 
+      {/* ── PRINT TAB ── */}
       {activeTab === "print" && (
         <>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:20, marginBottom:20 }}>
@@ -159,6 +161,12 @@ export default function Reports() {
         </>
       )}
 
+      {/* ── MARKS IMPORT TAB ── */}
+      {activeTab === "marks" && (
+        <MarksImport />
+      )}
+
+      {/* ── STUDENTS IMPORT TAB ── */}
       {activeTab === "import" && (
         <div>
           {importMsg && <div style={{ background:"#dcfce7", color:"#166534", border:"1px solid #bbf7d0", borderRadius:8, padding:"12px 16px", marginBottom:16, fontSize:13 }}>{importMsg}</div>}
@@ -167,7 +175,10 @@ export default function Reports() {
               <div style={uiCardHead}>📂 Upload Excel / Google Sheets</div>
               <div style={{ padding:20 }}>
                 <p style={{ fontSize:13, color:"#6b7e96", marginBottom:14 }}>In Google Sheets: <strong>File → Download → Microsoft Excel (.xlsx)</strong></p>
-                <div onClick={() => fileRef.current.click()} style={{ border:"2.5px dashed #d1dbe8", borderRadius:10, padding:"32px 20px", textAlign:"center", cursor:"pointer", background:"#f8fafd" }} onDragOver={e=>{e.preventDefault();e.currentTarget.style.borderColor="#2563a8";}} onDragLeave={e=>{e.currentTarget.style.borderColor="#d1dbe8";}} onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor="#d1dbe8";const f=e.dataTransfer.files[0];if(f)handleFile({target:{files:[f]}});}}>
+                <div onClick={() => fileRef.current.click()} style={{ border:"2.5px dashed #d1dbe8", borderRadius:10, padding:"32px 20px", textAlign:"center", cursor:"pointer", background:"#f8fafd" }}
+                  onDragOver={e=>{e.preventDefault();e.currentTarget.style.borderColor="#2563a8";}}
+                  onDragLeave={e=>{e.currentTarget.style.borderColor="#d1dbe8";}}
+                  onDrop={e=>{e.preventDefault();e.currentTarget.style.borderColor="#d1dbe8";const f=e.dataTransfer.files[0];if(f)handleFile({target:{files:[f]}});}}>
                   <div style={{ fontSize:36, marginBottom:8 }}>📊</div>
                   <p style={{ fontSize:13, color:"#6b7e96" }}><strong style={{ color:"#2563a8" }}>Click to browse</strong> or drag & drop</p>
                   <p style={{ fontSize:11, color:"#aaa", marginTop:4 }}>.xlsx or .xls</p>
@@ -218,9 +229,128 @@ export default function Reports() {
   );
 }
 
-/* ═══════════════════════════════════════════════════════════
-   REPORT CARD REACT COMPONENT — exact match to SJN photo
-═══════════════════════════════════════════════════════════ */
+// ── MARKS IMPORT COMPONENT ─────────────────────────────────
+function MarksImport() {
+  const [students, setStudents] = useState([]);
+  const [classes,  setClasses]  = useState([]);
+  const [cls,      setCls]      = useState("");
+  const [subjects, setSubjects] = useState([]);
+  const [marks,    setMarks]    = useState({});
+  const [saving,   setSaving]   = useState(false);
+  const [msg,      setMsg]      = useState("");
+
+  useEffect(() => {
+    fetch("http://localhost:4000/api/students").then(r=>r.json()).then(d => {
+      setStudents(d);
+      setClasses([...new Set(d.map(s=>s.class).filter(Boolean))].sort());
+    });
+    fetch("http://localhost:4000/api/subjects").then(r=>r.json()).then(setSubjects);
+  }, []);
+
+  const filtered = cls ? students.filter(s => s.class === cls) : students;
+
+  useEffect(() => {
+    const m = {};
+    filtered.forEach(s => {
+      m[s.id] = {};
+      subjects.forEach(subj => {
+        m[s.id][subj] = {
+          botMk: s.marks?.[subj]?.botMk ?? "",
+          mtMk:  s.marks?.[subj]?.mtMk  ?? "",
+          eotMk: s.marks?.[subj]?.eotMk ?? "",
+        };
+      });
+    });
+    setMarks(m);
+  }, [cls, students, subjects]);
+
+  const setMark = (sid, subj, key, val) => {
+    setMarks(prev => ({
+      ...prev,
+      [sid]: { ...prev[sid], [subj]: { ...(prev[sid]?.[subj]||{}), [key]: val } }
+    }));
+  };
+
+  const saveAll = async () => {
+    setSaving(true); setMsg("");
+    for (const s of filtered) {
+      await fetch(`http://localhost:4000/api/students/${s.id}`, {
+        method:"PUT",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ marks: marks[s.id] || {} })
+      });
+    }
+    setSaving(false);
+    setMsg(`✅ Marks saved for ${filtered.length} students!`);
+  };
+
+  return (
+    <div>
+      {msg && <div style={{ background:"#dcfce7", color:"#166534", border:"1px solid #bbf7d0", borderRadius:8, padding:"12px 16px", marginBottom:16, fontSize:13 }}>{msg}</div>}
+
+      <div style={{ display:"flex", gap:12, marginBottom:20, alignItems:"center", flexWrap:"wrap" }}>
+        <select value={cls} onChange={e => setCls(e.target.value)} style={{ padding:"9px 12px", border:"1.5px solid #d1dbe8", borderRadius:7, fontSize:13, minWidth:160 }}>
+          <option value="">— Select a Class —</option>
+          {classes.map(c => <option key={c}>{c}</option>)}
+        </select>
+        <span style={{ fontSize:13, color:"#6b7e96" }}>{filtered.length} students</span>
+        <button onClick={saveAll} disabled={saving} style={{ marginLeft:"auto", padding:"9px 20px", background:"#2563a8", color:"#fff", border:"none", borderRadius:7, fontSize:13, fontWeight:600, cursor:"pointer" }}>
+          {saving ? "Saving…" : "💾 Save All Marks"}
+        </button>
+      </div>
+
+      {filtered.length === 0 && (
+        <div style={{ padding:32, textAlign:"center", color:"#6b7e96", background:"#fff", borderRadius:10, border:"1px solid #d1dbe8" }}>
+          Select a class above to start entering marks.
+        </div>
+      )}
+
+      {filtered.length > 0 && (
+        <div style={{ overflowX:"auto", background:"#fff", borderRadius:10, border:"1px solid #d1dbe8" }}>
+          <table style={{ borderCollapse:"collapse", fontSize:12, whiteSpace:"nowrap" }}>
+            <thead>
+              <tr style={{ background:"#f0f4f8" }}>
+                <th style={{ padding:"8px 14px", border:"1px solid #d1dbe8", fontWeight:700, color:"#6b7e96", position:"sticky", left:0, background:"#f0f4f8", minWidth:160, zIndex:2 }}>Student</th>
+                {subjects.map(subj => (
+                  <th key={subj} colSpan={3} style={{ padding:"8px 12px", border:"1px solid #d1dbe8", fontWeight:700, color:"#1a3a5c", textAlign:"center", minWidth:180 }}>{subj}</th>
+                ))}
+              </tr>
+              <tr style={{ background:"#fafbfd" }}>
+                <th style={{ padding:"6px 14px", border:"1px solid #d1dbe8", position:"sticky", left:0, background:"#fafbfd", zIndex:2 }}></th>
+                {subjects.map(subj => (
+                  ["BOT","MT","EOT"].map(t => (
+                    <th key={subj+t} style={{ padding:"6px 8px", border:"1px solid #d1dbe8", fontWeight:600, color:"#6b7e96", textAlign:"center", minWidth:58 }}>{t}</th>
+                  ))
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((s, i) => (
+                <tr key={s.id} style={{ background: i%2===0?"#fff":"#fafbfd" }}>
+                  <td style={{ padding:"6px 14px", border:"1px solid #d1dbe8", fontWeight:600, color:"#1a3a5c", position:"sticky", left:0, background:i%2===0?"#fff":"#fafbfd", zIndex:1 }}>{s.name}</td>
+                  {subjects.map(subj => (
+                    ["botMk","mtMk","eotMk"].map(key => (
+                      <td key={subj+key} style={{ padding:"4px 6px", border:"1px solid #d1dbe8", textAlign:"center" }}>
+                        <input
+                          type="number" min="0" max="100"
+                          value={marks[s.id]?.[subj]?.[key] ?? ""}
+                          onChange={e => setMark(s.id, subj, key, e.target.value)}
+                          style={{ width:52, padding:"4px 6px", border:"1px solid #d1dbe8", borderRadius:4, fontSize:12, textAlign:"center" }}
+                        />
+                      </td>
+                    ))
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── REPORT CARD REACT COMPONENT ────────────────────────────
 function ReportCard({ s, settings }) {
   const subjects = settings.subjects || [];
   const marks    = s.marks || {};
@@ -228,70 +358,46 @@ function ReportCard({ s, settings }) {
 
   const sumMk  = (key) => rows.reduce((a,r) => a+(parseFloat(r[key])||0), 0);
   const n      = rows.length || 1;
-  const botTotal = sumMk("botMk");  const botAgg = sumMk("botAgg");
-  const mtTotal  = sumMk("mtMk");   const mtAgg  = sumMk("mtAgg");
-  const eotTotal = sumMk("eotMk");  const eotAgg = sumMk("eotAgg");
-  const finTotal = eotTotal;        const finAgg = eotAgg;
-  const termLabel = settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3";
-
-  // border style shared
+  const botTotal = sumMk("botMk"); const botAgg = sumMk("botAgg");
+  const mtTotal  = sumMk("mtMk");  const mtAgg  = sumMk("mtAgg");
+  const eotTotal = sumMk("eotMk"); const eotAgg = sumMk("eotAgg");
+  const termLabel = settings.term==="ONE"?"T1":settings.term==="TWO"?"T2":"T3";
   const B = "1px solid #999";
 
   return (
     <div style={{ width:"200mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box" }}>
-
-      {/* ── HEADER ── */}
       <div style={{ textAlign:"center", marginBottom:"3mm" }}>
         <div style={{ fontSize:"22pt", fontWeight:900, letterSpacing:"0.5px" }}>STANDARD JUNIOR NTUNGAMO</div>
         <div style={{ fontSize:"8pt" }}>RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
         <div style={{ fontSize:"8pt" }}>TEL:0772670106/0753711301</div>
-        <div style={{ fontSize:"8pt" }}>TEL: 1 E-mail:</div>
         <div style={{ fontSize:"9.5pt", fontWeight:700, marginTop:"2mm", textDecoration:"underline" }}>
           PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
         </div>
       </div>
 
-      {/* ── STUDENT INFO + PHOTO + POSITIONING ── */}
       <div style={{ display:"flex", gap:"4mm", marginBottom:"3mm", alignItems:"flex-start" }}>
-
-        {/* Number + Photo */}
         <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
           <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
-          <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>
+          {s.photoUrl
+            ? <img src={`http://localhost:4000${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
+            : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>
+          }
         </div>
-
-        {/* Name / Class / Sex / House */}
         <div style={{ flex:1, fontSize:"8.5pt" }}>
           <div style={{ fontSize:"11pt", fontWeight:900, marginBottom:"2mm" }}>{s.name}</div>
-          <div style={{ marginBottom:"1.5mm" }}>
-            <span style={{ fontWeight:700 }}>Class </span>
-            <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"18mm" }}>{s.class||""}</span>
-          </div>
-          <div style={{ marginBottom:"1.5mm" }}>
-            <span style={{ fontWeight:700 }}>Sex </span>
-            <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"8mm" }}>{s.sex||""}</span>
-          </div>
-          <div>
-            <span style={{ fontWeight:700 }}>House </span>
-            <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"18mm" }}>{s.house||""}</span>
-          </div>
+          <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>Class </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"18mm" }}>{s.class||""}</span></div>
+          <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>Sex </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"8mm" }}>{s.sex||""}</span></div>
+          <div><span style={{ fontWeight:700 }}>House </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"18mm" }}>{s.house||""}</span></div>
         </div>
-
-        {/* POSITIONING box */}
         <div style={{ border:B, background:"#fff", flexShrink:0, minWidth:"45mm" }}>
-          <div style={{ textAlign:"center", fontWeight:700, fontSize:"8.5pt", borderBottom:B, padding:"1.5mm 3mm", background:"#ece0e2" }}>
-            POSITIONING
-          </div>
+          <div style={{ textAlign:"center", fontWeight:700, fontSize:"8.5pt", borderBottom:B, padding:"1.5mm 3mm", background:"#ece0e2" }}>POSITIONING</div>
           <div style={{ display:"flex", borderBottom:B }}>
             <div style={{ flex:1, borderRight:B, padding:"1.5mm 2mm", fontWeight:700, fontSize:"7.5pt" }}>POSITION (CLASS)</div>
-            <div style={{ flex:1, padding:"1.5mm 2mm", fontWeight:700, fontSize:"8pt", textAlign:"center" }}>
-              {s._calc?.position||""} out of {s._calc?.outOf||""}
-            </div>
+            <div style={{ flex:1, padding:"1.5mm 2mm", fontWeight:700, fontSize:"8pt", textAlign:"center" }}>{s._calc?.position||""} out of {s._calc?.outOf||""}</div>
           </div>
         </div>
       </div>
 
-      {/* ── MARKS TABLE ── */}
       <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
         <thead>
           <tr style={{ background:"#e8c0c6" }}>
@@ -315,14 +421,11 @@ function ReportCard({ s, settings }) {
         </thead>
         <tbody>
           {rows.map((r,i) => (
-            <tr key={r.subj} style={{ background: i%2===0 ? "#fff8f9" : "#fff" }}>
+            <tr key={r.subj} style={{ background:i%2===0?"#fff8f9":"#fff" }}>
               <td style={TD("left",true)}>{r.subj}</td>
-              <td style={TD("center")}>{r.botMk||""}</td>
-              <td style={TD("center")}>{r.botAgg||""}</td>
-              <td style={TD("center")}>{r.mtMk||""}</td>
-              <td style={TD("center")}>{r.mtAgg||""}</td>
-              <td style={TD("center")}>{r.eotMk||""}</td>
-              <td style={TD("center")}>{r.eotAgg||""}</td>
+              <td style={TD("center")}>{r.botMk||""}</td><td style={TD("center")}>{r.botAgg||""}</td>
+              <td style={TD("center")}>{r.mtMk||""}</td><td style={TD("center")}>{r.mtAgg||""}</td>
+              <td style={TD("center")}>{r.eotMk||""}</td><td style={TD("center")}>{r.eotAgg||""}</td>
               <td style={TD("center",false,true)}>{r.eotMk||""}</td>
               <td style={TD("center",false,true)}>{r.eotAgg||""}</td>
               <td style={TD("left")}>{r.comment||""}</td>
@@ -332,7 +435,6 @@ function ReportCard({ s, settings }) {
         </tbody>
       </table>
 
-      {/* ── SUMMARY OF TERM PERFORMANCE ── */}
       <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
         <thead>
           <tr style={{ background:"#e8c0c6" }}>
@@ -345,10 +447,10 @@ function ReportCard({ s, settings }) {
         </thead>
         <tbody>
           {[
-            ["TOTAL",     botTotal,                        mtTotal,                        eotTotal,                        finTotal],
-            ["AVERAGE",   (botTotal/n).toFixed(2),         (mtTotal/n).toFixed(2),         (eotTotal/n).toFixed(2),         (finTotal/n).toFixed(2)],
-            ["AGGREGATE", botAgg,                          mtAgg,                          eotAgg,                          finAgg],
-            ["DIVISION",  "—",                             "—",                            s._calc?.division||"—",          s._calc?.division||"—"],
+            ["TOTAL",     botTotal,                    mtTotal,                    eotTotal,                    eotTotal],
+            ["AVERAGE",   (botTotal/n).toFixed(2),     (mtTotal/n).toFixed(2),     (eotTotal/n).toFixed(2),     (eotTotal/n).toFixed(2)],
+            ["AGGREGATE", botAgg,                      mtAgg,                      eotAgg,                      eotAgg],
+            ["DIVISION",  "—",                         "—",                        s._calc?.division||"—",      s._calc?.division||"—"],
           ].map(([param,b,m,e,f]) => (
             <tr key={param}>
               <td style={TD("left",true,"",true)} colSpan={2}>{param}</td>
@@ -361,30 +463,24 @@ function ReportCard({ s, settings }) {
         </tbody>
       </table>
 
-      {/* ── GRADING SYSTEM ── */}
       <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7pt", marginBottom:"2mm" }}>
         <tbody>
           <tr>
             <td style={{ border:"1px solid #999", padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"#eedcde", width:"24mm" }}>GRADING SYSTEM</td>
-            {[["D1","95 - 100"],["D2","80 - 94"],["D3","70 - 79"],["D4","65 - 69"],["D5","60 - 64"],["D6","55 - 59"],["D7","50 - 54"],["D8","45 - 49"],["D9","0 - 44"]].map(([g,r]) => (
+            {[["D1","85-100"],["D2","70-84"],["D3","55-69"],["D4","40-54"],["D5","30-39"],["D6","20-29"],["D7","10-19"],["D8","5-9"],["D9","0-4"]].map(([g,r]) => (
               <td key={g} style={{ border:"1px solid #999", padding:"1mm 2mm", textAlign:"center", background:"#fff" }}>
-                <div style={{ fontWeight:700 }}>{g}</div>
-                <div>{r}</div>
+                <div style={{ fontWeight:700 }}>{g}</div><div>{r}</div>
               </td>
             ))}
           </tr>
         </tbody>
       </table>
 
-      {/* ── CONDUCT REPORT ── */}
       <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
         <div style={{ fontWeight:700, marginBottom:"1mm" }}>Conduct Report</div>
-        <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontSize:"9pt", fontStyle:"italic" }}>
-          {s.conduct?.punctuality || ""}
-        </div>
+        <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
       </div>
 
-      {/* ── CLASS TEACHER'S COMMENTS ── */}
       <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
         <div style={{ fontWeight:700, marginBottom:"1mm" }}>Class Teacher's Comments</div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
@@ -396,7 +492,6 @@ function ReportCard({ s, settings }) {
         </div>
       </div>
 
-      {/* ── HEAD TEACHER'S COMMENTS ── */}
       <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"3mm", background:"#fff", fontSize:"8.5pt" }}>
         <div style={{ fontWeight:700, marginBottom:"1mm" }}>Head Teacher's Comments</div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
@@ -408,7 +503,6 @@ function ReportCard({ s, settings }) {
         </div>
       </div>
 
-      {/* ── NEXT TERM + VALIDITY ── */}
       <div style={{ fontSize:"8.5pt", marginBottom:"1.5mm" }}>
         <span style={{ fontWeight:700 }}>Next Term Starts </span>
         <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm", marginRight:"6mm" }}>{settings.termStart}</span>
@@ -418,18 +512,12 @@ function ReportCard({ s, settings }) {
       <div style={{ fontSize:"7.5pt", textAlign:"center", marginBottom:"12mm" }}>
         THIS REPORT IS NOT VALID WITHOUT THE HEADTEACHER'S STAMP AND SIGNATURE
       </div>
-
-      {/* ── MOTTO ── */}
-      <div style={{ textAlign:"center", fontSize:"9pt", fontStyle:"italic", letterSpacing:"3px" }}>
-        EXPLORE THE HEIGHT
-      </div>
+      <div style={{ textAlign:"center", fontSize:"9pt", fontStyle:"italic", letterSpacing:"3px" }}>EXPLORE THE HEIGHT</div>
     </div>
   );
 }
 
-/* ═══════════════════════════════════════════════════
-   HTML STRING VERSION — for actual browser printing
-═══════════════════════════════════════════════════ */
+// ── HTML STRING VERSION for printing ──────────────────────
 function buildCardHTML(s, settings) {
   const subjects = settings.subjects || [];
   const marks    = s.marks || {};
@@ -439,10 +527,10 @@ function buildCardHTML(s, settings) {
   const botTotal = sumMk("botMk"); const botAgg = sumMk("botAgg");
   const mtTotal  = sumMk("mtMk");  const mtAgg  = sumMk("mtAgg");
   const eotTotal = sumMk("eotMk"); const eotAgg = sumMk("eotAgg");
-  const termLabel = settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3";
+  const termLabel = settings.term==="ONE"?"T1":settings.term==="TWO"?"T2":"T3";
   const div = s._calc?.division || "—";
-
   const border = "1px solid #999";
+
   const thStyle = (align="center", extra="") =>
     `border:${border};padding:1.5mm 2mm;font-weight:700;font-size:7.5pt;text-align:${align};background:#e8c0c6;${extra}`;
   const tdStyle = (align="center", bold=false, extra="") =>
@@ -461,39 +549,40 @@ function buildCardHTML(s, settings) {
     </tr>`).join("");
 
   const summaryRows = [
-    ["TOTAL",     botTotal,                    mtTotal,                    eotTotal,                    eotTotal],
-    ["AVERAGE",   (botTotal/n).toFixed(2),     (mtTotal/n).toFixed(2),     (eotTotal/n).toFixed(2),    (eotTotal/n).toFixed(2)],
-    ["AGGREGATE", botAgg,                      mtAgg,                      eotAgg,                      eotAgg],
-    ["DIVISION",  "—",                         "—",                        div,                         div],
+    ["TOTAL",     botTotal,                  mtTotal,                  eotTotal,                  eotTotal],
+    ["AVERAGE",   (botTotal/n).toFixed(2),   (mtTotal/n).toFixed(2),   (eotTotal/n).toFixed(2),   (eotTotal/n).toFixed(2)],
+    ["AGGREGATE", botAgg,                    mtAgg,                    eotAgg,                    eotAgg],
+    ["DIVISION",  "—",                       "—",                      div,                       div],
   ].map(([p,b,m,e,f]) => `
     <tr>
       <td colspan="2" style="${tdStyle("left",true,"background:#eedcde;")}">${p}</td>
       <td style="${tdStyle()}">${b}</td>
       <td style="${tdStyle()}">${m}</td>
       <td style="${tdStyle()}">${e}</td>
-      <td style="${tdStyle("center",true,p==="DIVISION"?"font-size:10pt;color:#900;":"")}">${f}</td>
+      <td style="${tdStyle("center",true)}">${f}</td>
     </tr>`).join("");
 
-  const gradingCells = [["D1","95 - 100"],["D2","80 - 94"],["D3","70 - 79"],["D4","65 - 69"],["D5","60 - 64"],["D6","55 - 59"],["D7","50 - 54"],["D8","45 - 49"],["D9","0 - 44"]]
+  const gradingCells = [["D1","85-100"],["D2","70-84"],["D3","55-69"],["D4","40-54"],["D5","30-39"],["D6","20-29"],["D7","10-19"],["D8","5-9"],["D9","0-4"]]
     .map(([g,r]) => `<td style="border:${border};padding:1mm 2mm;text-align:center;font-size:7pt;background:#fff;"><div style="font-weight:700;">${g}</div><div>${r}</div></td>`).join("");
+
+  const photoHTML = s.photoUrl
+    ? `<img src="http://localhost:4000${s.photoUrl}" style="width:20mm;height:24mm;object-fit:cover;border:${border};" />`
+    : `<div style="width:20mm;height:24mm;border:${border};background:#fff;"></div>`;
 
   return `
   <div style="width:200mm;background:#f9d6dc;font-family:Arial,sans-serif;padding:8mm 10mm;box-sizing:border-box;page-break-after:always;">
-
     <div style="text-align:center;margin-bottom:3mm;">
-      <div style="font-size:22pt;font-weight:900;letter-spacing:0.5px;">STANDARD JUNIOR NTUNGAMO</div>
+      <div style="font-size:22pt;font-weight:900;">STANDARD JUNIOR NTUNGAMO</div>
       <div style="font-size:8pt;">RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
       <div style="font-size:8pt;">TEL:0772670106/0753711301</div>
-      <div style="font-size:8pt;">TEL: 1 E-mail:</div>
       <div style="font-size:9.5pt;font-weight:700;margin-top:2mm;text-decoration:underline;">
         PRIMARY LEVEL END OF TERM REPORT ${settings.year} ${termLabel}
       </div>
     </div>
-
     <div style="display:flex;gap:4mm;margin-bottom:3mm;align-items:flex-start;">
       <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
         <div style="font-size:8pt;font-weight:700;margin-bottom:1mm;">${s._calc?.position||""}</div>
-        <div style="width:20mm;height:24mm;border:${border};background:#fff;"></div>
+        ${photoHTML}
       </div>
       <div style="flex:1;font-size:8.5pt;">
         <div style="font-size:11pt;font-weight:900;margin-bottom:2mm;">${s.name}</div>
@@ -509,7 +598,6 @@ function buildCardHTML(s, settings) {
         </div>
       </div>
     </div>
-
     <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin-bottom:2mm;">
       <thead>
         <tr style="background:#e8c0c6;">
@@ -532,34 +620,26 @@ function buildCardHTML(s, settings) {
       </thead>
       <tbody>${markRows}</tbody>
     </table>
-
     <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin-bottom:2mm;">
       <thead>
         <tr style="background:#e8c0c6;">
           <th colspan="2" style="${thStyle("center")}">SUMMARY OF TERM PERFORMNCE</th>
-          <th style="${thStyle()}">BOT</th>
-          <th style="${thStyle()}">MT</th>
-          <th style="${thStyle()}">EOT</th>
-          <th style="${thStyle()}">FINAL</th>
+          <th style="${thStyle()}">BOT</th><th style="${thStyle()}">MT</th>
+          <th style="${thStyle()}">EOT</th><th style="${thStyle()}">FINAL</th>
         </tr>
       </thead>
       <tbody>${summaryRows}</tbody>
     </table>
-
     <table style="width:100%;border-collapse:collapse;font-size:7pt;margin-bottom:2mm;">
-      <tbody>
-        <tr>
-          <td style="border:${border};padding:1mm 2mm;font-weight:700;font-size:7.5pt;background:#eedcde;width:24mm;">GRADING SYSTEM</td>
-          ${gradingCells}
-        </tr>
-      </tbody>
+      <tbody><tr>
+        <td style="border:${border};padding:1mm 2mm;font-weight:700;font-size:7.5pt;background:#eedcde;width:24mm;">GRADING SYSTEM</td>
+        ${gradingCells}
+      </tr></tbody>
     </table>
-
     <div style="border:${border};padding:2mm 3mm;margin-bottom:2mm;background:#fff;font-size:8.5pt;">
       <div style="font-weight:700;margin-bottom:1mm;">Conduct Report</div>
       <div style="border-bottom:1px solid #555;min-height:8mm;font-style:italic;">${s.conduct?.punctuality||""}</div>
     </div>
-
     <div style="border:${border};padding:2mm 3mm;margin-bottom:2mm;background:#fff;font-size:8.5pt;">
       <div style="font-weight:700;margin-bottom:1mm;">Class Teacher's Comments</div>
       <div style="display:flex;justify-content:space-between;align-items:flex-end;">
@@ -570,7 +650,6 @@ function buildCardHTML(s, settings) {
         </div>
       </div>
     </div>
-
     <div style="border:${border};padding:2mm 3mm;margin-bottom:3mm;background:#fff;font-size:8.5pt;">
       <div style="font-weight:700;margin-bottom:1mm;">Head Teacher's Comments</div>
       <div style="display:flex;justify-content:space-between;align-items:flex-end;">
@@ -581,7 +660,6 @@ function buildCardHTML(s, settings) {
         </div>
       </div>
     </div>
-
     <div style="font-size:8.5pt;margin-bottom:1.5mm;">
       <span style="font-weight:700;">Next Term Starts </span>
       <span style="border-bottom:1px solid #555;display:inline-block;min-width:28mm;margin-right:6mm;">${settings.termStart}</span>
@@ -591,18 +669,15 @@ function buildCardHTML(s, settings) {
     <div style="font-size:7.5pt;text-align:center;margin-bottom:14mm;">
       THIS REPORT IS NOT VALID WITHOUT THE HEADTEACHER'S STAMP AND SIGNATURE
     </div>
-    <div style="text-align:center;font-size:9pt;font-style:italic;letter-spacing:3px;">
-      EXPLORE THE HEIGHT
-    </div>
+    <div style="text-align:center;font-size:9pt;font-style:italic;letter-spacing:3px;">EXPLORE THE HEIGHT</div>
   </div>`;
 }
 
-// ── shared cell style helpers ──
 function TH(align="center", width="") {
-  return { border:"1px solid #999", padding:"1.5mm 2mm", fontWeight:700, fontSize:"7.5pt", textAlign:align, background:"#e8c0c6", width: width||undefined };
+  return { border:"1px solid #999", padding:"1.5mm 2mm", fontWeight:700, fontSize:"7.5pt", textAlign:align, background:"#e8c0c6", width:width||undefined };
 }
 function TD(align="center", bold=false, highlight=false, header=false) {
-  return { border:"1px solid #999", padding:"1.5mm 2mm", fontSize:"7.5pt", textAlign:align, fontWeight: bold||highlight?"700":"400", background: header?"#eedcde":"#fff" };
+  return { border:"1px solid #999", padding:"1.5mm 2mm", fontSize:"7.5pt", textAlign:align, fontWeight:bold||highlight?"700":"400", background:header?"#eedcde":"#fff" };
 }
 
 const uiCard     = { background:"#fff", borderRadius:10, border:"1px solid #d1dbe8", boxShadow:"0 2px 12px rgba(26,58,92,0.10)", overflow:"hidden" };
@@ -610,4 +685,4 @@ const uiCardHead = { padding:"14px 20px", borderBottom:"1px solid #d1dbe8", font
 const lbl        = { display:"block", fontSize:11, fontWeight:700, color:"#6b7e96", marginBottom:5, textTransform:"uppercase", letterSpacing:"0.5px" };
 const inp        = { width:"100%", padding:"9px 12px", border:"1.5px solid #d1dbe8", borderRadius:7, fontSize:13, color:"#1a2535", background:"#fff" };
 const btnPrimary = { padding:"9px 18px", background:"#2563a8", color:"#fff", border:"none", borderRadius:7, fontSize:13, fontWeight:600, cursor:"pointer" };
-const btnOutline = { padding:"9px 18px", background:"transparent", border:"1.5px solid #d1dbe8", borderRadius:7, fontSize:13, fontWeight:600, cursor:"pointer", color:"#1a2535" };
+const btnOutline = { padding:"9px 18px", background:"transparent", border:"1.5px solid #d1dbe8", borderRadius:7, fontSize:13, fontWeight:600, color:"#1a2535", cursor:"pointer" };

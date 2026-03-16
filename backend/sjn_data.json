@@ -1,0 +1,3638 @@
+{
+  "students": {
+    "stu_1": {
+      "id": "stu_1",
+      "name": "Abaasa Trevor",
+      "class": "P.7A",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 49,
+          "mtMk": 49,
+          "eotMk": 70,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 90,
+          "mtMk": 76,
+          "eotMk": 88,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Science": {
+          "botMk": 85,
+          "mtMk": 94,
+          "eotMk": 60,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 58,
+          "mtMk": 57,
+          "eotMk": 53,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 63,
+          "mtMk": 89,
+          "eotMk": 59,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 45,
+          "mtMk": 48,
+          "eotMk": 58,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 49,
+          "mtMk": 40,
+          "eotMk": 42,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 75,
+          "mtMk": 55,
+          "eotMk": 41,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 59,
+          "mtMk": 54,
+          "eotMk": 65,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_2": {
+      "id": "stu_2",
+      "name": "Akankwasa Joy",
+      "class": "P.7B",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 83,
+          "mtMk": 72,
+          "eotMk": 62,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Mathematics": {
+          "botMk": 43,
+          "mtMk": 64,
+          "eotMk": 43,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Science": {
+          "botMk": 89,
+          "mtMk": 94,
+          "eotMk": 76,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 75,
+          "mtMk": 52,
+          "eotMk": 72,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 69,
+          "mtMk": 86,
+          "eotMk": 45,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Kiswahili": {
+          "botMk": 45,
+          "mtMk": 67,
+          "eotMk": 68,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 41,
+          "mtMk": 49,
+          "eotMk": 52,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 43,
+          "mtMk": 78,
+          "eotMk": 65,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Luganda": {
+          "botMk": 66,
+          "mtMk": 72,
+          "eotMk": 73,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_3": {
+      "id": "stu_3",
+      "name": "Ampeire Diana",
+      "class": "P.6A",
+      "sex": "M",
+      "house": "Rwenzori",
+      "marks": {
+        "English Language": {
+          "botMk": 80,
+          "mtMk": 83,
+          "eotMk": 47,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Mathematics": {
+          "botMk": 74,
+          "mtMk": 44,
+          "eotMk": 79,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 46,
+          "mtMk": 52,
+          "eotMk": 86,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Social Studies": {
+          "botMk": 63,
+          "mtMk": 88,
+          "eotMk": 77,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 87,
+          "mtMk": 52,
+          "eotMk": 43,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Kiswahili": {
+          "botMk": 87,
+          "mtMk": 66,
+          "eotMk": 72,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 40,
+          "mtMk": 81,
+          "eotMk": 89,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Physical Education": {
+          "botMk": 80,
+          "mtMk": 93,
+          "eotMk": 58,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Luganda": {
+          "botMk": 45,
+          "mtMk": 70,
+          "eotMk": 88,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_4": {
+      "id": "stu_4",
+      "name": "Atuhaire Brian",
+      "class": "P.6B",
+      "sex": "F",
+      "house": "Elgon",
+      "marks": {
+        "English Language": {
+          "botMk": 50,
+          "mtMk": 85,
+          "eotMk": 85,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 72,
+          "mtMk": 52,
+          "eotMk": 81,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 84,
+          "mtMk": 64,
+          "eotMk": 75,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 78,
+          "mtMk": 56,
+          "eotMk": 86,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Religious Education": {
+          "botMk": 80,
+          "mtMk": 95,
+          "eotMk": 73,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 85,
+          "mtMk": 53,
+          "eotMk": 85,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Music, Dance & Drama": {
+          "botMk": 82,
+          "mtMk": 56,
+          "eotMk": 69,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 61,
+          "mtMk": 85,
+          "eotMk": 86,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Luganda": {
+          "botMk": 70,
+          "mtMk": 81,
+          "eotMk": 71,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_5": {
+      "id": "stu_5",
+      "name": "Baingana Samuel",
+      "class": "P.5A",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 70,
+          "mtMk": 66,
+          "eotMk": 83,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 88,
+          "mtMk": 88,
+          "eotMk": 55,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 87,
+          "mtMk": 49,
+          "eotMk": 79,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 78,
+          "mtMk": 61,
+          "eotMk": 43,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 71,
+          "mtMk": 60,
+          "eotMk": 86,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Kiswahili": {
+          "botMk": 59,
+          "mtMk": 77,
+          "eotMk": 67,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 93,
+          "mtMk": 65,
+          "eotMk": 94,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Physical Education": {
+          "botMk": 70,
+          "mtMk": 54,
+          "eotMk": 71,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 57,
+          "mtMk": 92,
+          "eotMk": 57,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_6": {
+      "id": "stu_6",
+      "name": "Bamwesiga Grace",
+      "class": "P.7A",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 71,
+          "mtMk": 77,
+          "eotMk": 91,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 91,
+          "mtMk": 89,
+          "eotMk": 56,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 46,
+          "mtMk": 66,
+          "eotMk": 59,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 81,
+          "mtMk": 74,
+          "eotMk": 73,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 50,
+          "mtMk": 52,
+          "eotMk": 64,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 45,
+          "mtMk": 55,
+          "eotMk": 90,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Music, Dance & Drama": {
+          "botMk": 65,
+          "mtMk": 69,
+          "eotMk": 91,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Physical Education": {
+          "botMk": 89,
+          "mtMk": 79,
+          "eotMk": 83,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 61,
+          "mtMk": 43,
+          "eotMk": 73,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_7": {
+      "id": "stu_7",
+      "name": "Birungi Patience",
+      "class": "P.7B",
+      "sex": "M",
+      "house": "Rwenzori",
+      "marks": {
+        "English Language": {
+          "botMk": 43,
+          "mtMk": 81,
+          "eotMk": 86,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 73,
+          "mtMk": 52,
+          "eotMk": 95,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Science": {
+          "botMk": 77,
+          "mtMk": 70,
+          "eotMk": 72,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 73,
+          "mtMk": 40,
+          "eotMk": 72,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 65,
+          "mtMk": 56,
+          "eotMk": 62,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 48,
+          "mtMk": 94,
+          "eotMk": 59,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 50,
+          "mtMk": 60,
+          "eotMk": 52,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 53,
+          "mtMk": 57,
+          "eotMk": 59,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Luganda": {
+          "botMk": 79,
+          "mtMk": 76,
+          "eotMk": 70,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_8": {
+      "id": "stu_8",
+      "name": "Bwire Ronald",
+      "class": "P.6A",
+      "sex": "F",
+      "house": "Elgon",
+      "marks": {
+        "English Language": {
+          "botMk": 90,
+          "mtMk": 66,
+          "eotMk": 80,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 67,
+          "mtMk": 81,
+          "eotMk": 71,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 61,
+          "mtMk": 82,
+          "eotMk": 88,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Social Studies": {
+          "botMk": 46,
+          "mtMk": 42,
+          "eotMk": 66,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 60,
+          "mtMk": 59,
+          "eotMk": 87,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Kiswahili": {
+          "botMk": 69,
+          "mtMk": 94,
+          "eotMk": 50,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Music, Dance & Drama": {
+          "botMk": 60,
+          "mtMk": 58,
+          "eotMk": 68,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 56,
+          "mtMk": 59,
+          "eotMk": 49,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 87,
+          "mtMk": 54,
+          "eotMk": 50,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_9": {
+      "id": "stu_9",
+      "name": "Byamukama Eric",
+      "class": "P.6B",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 65,
+          "mtMk": 76,
+          "eotMk": 45,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Mathematics": {
+          "botMk": 42,
+          "mtMk": 69,
+          "eotMk": 77,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 64,
+          "mtMk": 47,
+          "eotMk": 76,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 94,
+          "mtMk": 78,
+          "eotMk": 60,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 45,
+          "mtMk": 79,
+          "eotMk": 89,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Kiswahili": {
+          "botMk": 53,
+          "mtMk": 89,
+          "eotMk": 65,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 57,
+          "mtMk": 80,
+          "eotMk": 70,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Physical Education": {
+          "botMk": 65,
+          "mtMk": 55,
+          "eotMk": 58,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Luganda": {
+          "botMk": 47,
+          "mtMk": 58,
+          "eotMk": 93,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_10": {
+      "id": "stu_10",
+      "name": "Chebet Sharon",
+      "class": "P.5A",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 85,
+          "mtMk": 48,
+          "eotMk": 62,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Mathematics": {
+          "botMk": 88,
+          "mtMk": 67,
+          "eotMk": 44,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Science": {
+          "botMk": 73,
+          "mtMk": 66,
+          "eotMk": 41,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Social Studies": {
+          "botMk": 85,
+          "mtMk": 78,
+          "eotMk": 67,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 89,
+          "mtMk": 53,
+          "eotMk": 83,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 75,
+          "mtMk": 85,
+          "eotMk": 95,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Music, Dance & Drama": {
+          "botMk": 71,
+          "mtMk": 93,
+          "eotMk": 77,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Physical Education": {
+          "botMk": 72,
+          "mtMk": 40,
+          "eotMk": 79,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 95,
+          "mtMk": 45,
+          "eotMk": 95,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_11": {
+      "id": "stu_11",
+      "name": "Dusabe Lionel",
+      "class": "P.7A",
+      "sex": "M",
+      "house": "Rwenzori",
+      "marks": {
+        "English Language": {
+          "botMk": 78,
+          "mtMk": 43,
+          "eotMk": 67,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Mathematics": {
+          "botMk": 95,
+          "mtMk": 64,
+          "eotMk": 50,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Science": {
+          "botMk": 51,
+          "mtMk": 60,
+          "eotMk": 53,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Social Studies": {
+          "botMk": 43,
+          "mtMk": 79,
+          "eotMk": 52,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 88,
+          "mtMk": 71,
+          "eotMk": 70,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 86,
+          "mtMk": 65,
+          "eotMk": 92,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Music, Dance & Drama": {
+          "botMk": 46,
+          "mtMk": 68,
+          "eotMk": 42,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 70,
+          "mtMk": 61,
+          "eotMk": 49,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 41,
+          "mtMk": 80,
+          "eotMk": 91,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_12": {
+      "id": "stu_12",
+      "name": "Ejiku Prosper",
+      "class": "P.7B",
+      "sex": "F",
+      "house": "Elgon",
+      "marks": {
+        "English Language": {
+          "botMk": 76,
+          "mtMk": 55,
+          "eotMk": 91,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 51,
+          "mtMk": 63,
+          "eotMk": 62,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 79,
+          "mtMk": 82,
+          "eotMk": 83,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 55,
+          "mtMk": 61,
+          "eotMk": 65,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 49,
+          "mtMk": 79,
+          "eotMk": 88,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Kiswahili": {
+          "botMk": 60,
+          "mtMk": 77,
+          "eotMk": 81,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 94,
+          "mtMk": 85,
+          "eotMk": 47,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 75,
+          "mtMk": 55,
+          "eotMk": 42,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 56,
+          "mtMk": 76,
+          "eotMk": 53,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_13": {
+      "id": "stu_13",
+      "name": "Ekyooto Martha",
+      "class": "P.6A",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 65,
+          "mtMk": 41,
+          "eotMk": 80,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 47,
+          "mtMk": 85,
+          "eotMk": 57,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 71,
+          "mtMk": 68,
+          "eotMk": 68,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 93,
+          "mtMk": 76,
+          "eotMk": 45,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 77,
+          "mtMk": 66,
+          "eotMk": 67,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 85,
+          "mtMk": 85,
+          "eotMk": 77,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 66,
+          "mtMk": 70,
+          "eotMk": 68,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 67,
+          "mtMk": 73,
+          "eotMk": 77,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 55,
+          "mtMk": 83,
+          "eotMk": 87,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_14": {
+      "id": "stu_14",
+      "name": "Gamurorwa Ivan",
+      "class": "P.6B",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 88,
+          "mtMk": 79,
+          "eotMk": 51,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Mathematics": {
+          "botMk": 52,
+          "mtMk": 47,
+          "eotMk": 52,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Science": {
+          "botMk": 89,
+          "mtMk": 81,
+          "eotMk": 65,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 54,
+          "mtMk": 52,
+          "eotMk": 54,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 81,
+          "mtMk": 41,
+          "eotMk": 73,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 70,
+          "mtMk": 92,
+          "eotMk": 91,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Music, Dance & Drama": {
+          "botMk": 68,
+          "mtMk": 44,
+          "eotMk": 66,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 78,
+          "mtMk": 84,
+          "eotMk": 72,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 45,
+          "mtMk": 93,
+          "eotMk": 41,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_15": {
+      "id": "stu_15",
+      "name": "Habimana Felix",
+      "class": "P.5A",
+      "sex": "M",
+      "house": "Rwenzori",
+      "marks": {
+        "English Language": {
+          "botMk": 46,
+          "mtMk": 74,
+          "eotMk": 60,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Mathematics": {
+          "botMk": 52,
+          "mtMk": 57,
+          "eotMk": 68,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 87,
+          "mtMk": 48,
+          "eotMk": 91,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Social Studies": {
+          "botMk": 68,
+          "mtMk": 71,
+          "eotMk": 75,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 59,
+          "mtMk": 92,
+          "eotMk": 72,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 48,
+          "mtMk": 85,
+          "eotMk": 62,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 40,
+          "mtMk": 49,
+          "eotMk": 66,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 84,
+          "mtMk": 45,
+          "eotMk": 46,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 58,
+          "mtMk": 80,
+          "eotMk": 71,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_16": {
+      "id": "stu_16",
+      "name": "Hakizimana Joel",
+      "class": "P.7A",
+      "sex": "F",
+      "house": "Elgon",
+      "marks": {
+        "English Language": {
+          "botMk": 83,
+          "mtMk": 64,
+          "eotMk": 70,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 70,
+          "mtMk": 90,
+          "eotMk": 80,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 40,
+          "mtMk": 90,
+          "eotMk": 64,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 85,
+          "mtMk": 42,
+          "eotMk": 82,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 79,
+          "mtMk": 72,
+          "eotMk": 67,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 90,
+          "mtMk": 51,
+          "eotMk": 40,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Music, Dance & Drama": {
+          "botMk": 83,
+          "mtMk": 57,
+          "eotMk": 81,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Physical Education": {
+          "botMk": 57,
+          "mtMk": 44,
+          "eotMk": 40,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 63,
+          "mtMk": 46,
+          "eotMk": 73,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_17": {
+      "id": "stu_17",
+      "name": "Isingoma Paul",
+      "class": "P.7B",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 52,
+          "mtMk": 44,
+          "eotMk": 51,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Mathematics": {
+          "botMk": 51,
+          "mtMk": 51,
+          "eotMk": 81,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 40,
+          "mtMk": 71,
+          "eotMk": 76,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 94,
+          "mtMk": 43,
+          "eotMk": 82,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 70,
+          "mtMk": 62,
+          "eotMk": 42,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Kiswahili": {
+          "botMk": 81,
+          "mtMk": 75,
+          "eotMk": 84,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 65,
+          "mtMk": 84,
+          "eotMk": 64,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 70,
+          "mtMk": 90,
+          "eotMk": 86,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Luganda": {
+          "botMk": 85,
+          "mtMk": 47,
+          "eotMk": 40,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_18": {
+      "id": "stu_18",
+      "name": "Kabayiza Ritah",
+      "class": "P.6A",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 79,
+          "mtMk": 48,
+          "eotMk": 87,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 74,
+          "mtMk": 87,
+          "eotMk": 94,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Science": {
+          "botMk": 72,
+          "mtMk": 41,
+          "eotMk": 41,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Social Studies": {
+          "botMk": 89,
+          "mtMk": 55,
+          "eotMk": 49,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 61,
+          "mtMk": 89,
+          "eotMk": 82,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 45,
+          "mtMk": 56,
+          "eotMk": 81,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 66,
+          "mtMk": 75,
+          "eotMk": 87,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Physical Education": {
+          "botMk": 80,
+          "mtMk": 63,
+          "eotMk": 73,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 70,
+          "mtMk": 42,
+          "eotMk": 65,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_19": {
+      "id": "stu_19",
+      "name": "Kafeero Moses",
+      "class": "P.6B",
+      "sex": "M",
+      "house": "Rwenzori",
+      "marks": {
+        "English Language": {
+          "botMk": 87,
+          "mtMk": 48,
+          "eotMk": 90,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 83,
+          "mtMk": 67,
+          "eotMk": 88,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Science": {
+          "botMk": 68,
+          "mtMk": 78,
+          "eotMk": 69,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 87,
+          "mtMk": 45,
+          "eotMk": 50,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 58,
+          "mtMk": 90,
+          "eotMk": 42,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Kiswahili": {
+          "botMk": 93,
+          "mtMk": 65,
+          "eotMk": 76,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 95,
+          "mtMk": 76,
+          "eotMk": 48,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 47,
+          "mtMk": 62,
+          "eotMk": 73,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 79,
+          "mtMk": 47,
+          "eotMk": 67,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_20": {
+      "id": "stu_20",
+      "name": "Kagaba Lydia",
+      "class": "P.5A",
+      "sex": "F",
+      "house": "Elgon",
+      "marks": {
+        "English Language": {
+          "botMk": 72,
+          "mtMk": 84,
+          "eotMk": 44,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Mathematics": {
+          "botMk": 90,
+          "mtMk": 44,
+          "eotMk": 80,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 64,
+          "mtMk": 67,
+          "eotMk": 48,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Social Studies": {
+          "botMk": 82,
+          "mtMk": 87,
+          "eotMk": 54,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 59,
+          "mtMk": 50,
+          "eotMk": 81,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 83,
+          "mtMk": 75,
+          "eotMk": 86,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Music, Dance & Drama": {
+          "botMk": 49,
+          "mtMk": 86,
+          "eotMk": 50,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 42,
+          "mtMk": 59,
+          "eotMk": 56,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Luganda": {
+          "botMk": 56,
+          "mtMk": 95,
+          "eotMk": 79,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_21": {
+      "id": "stu_21",
+      "name": "Kahunde Winnie",
+      "class": "P.7A",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 84,
+          "mtMk": 86,
+          "eotMk": 67,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Mathematics": {
+          "botMk": 55,
+          "mtMk": 87,
+          "eotMk": 62,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 84,
+          "mtMk": 41,
+          "eotMk": 91,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Social Studies": {
+          "botMk": 79,
+          "mtMk": 81,
+          "eotMk": 73,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Religious Education": {
+          "botMk": 83,
+          "mtMk": 43,
+          "eotMk": 85,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Kiswahili": {
+          "botMk": 82,
+          "mtMk": 45,
+          "eotMk": 91,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Music, Dance & Drama": {
+          "botMk": 84,
+          "mtMk": 40,
+          "eotMk": 56,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 77,
+          "mtMk": 86,
+          "eotMk": 45,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 56,
+          "mtMk": 80,
+          "eotMk": 75,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_22": {
+      "id": "stu_22",
+      "name": "Kajungu Victor",
+      "class": "P.7B",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 46,
+          "mtMk": 72,
+          "eotMk": 89,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 82,
+          "mtMk": 76,
+          "eotMk": 49,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Science": {
+          "botMk": 58,
+          "mtMk": 57,
+          "eotMk": 67,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 44,
+          "mtMk": 82,
+          "eotMk": 95,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Religious Education": {
+          "botMk": 66,
+          "mtMk": 45,
+          "eotMk": 45,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Kiswahili": {
+          "botMk": 43,
+          "mtMk": 48,
+          "eotMk": 55,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 45,
+          "mtMk": 44,
+          "eotMk": 89,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Physical Education": {
+          "botMk": 88,
+          "mtMk": 95,
+          "eotMk": 47,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 73,
+          "mtMk": 83,
+          "eotMk": 68,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_23": {
+      "id": "stu_23",
+      "name": "Kakooza Denis",
+      "class": "P.6A",
+      "sex": "M",
+      "house": "Rwenzori",
+      "marks": {
+        "English Language": {
+          "botMk": 68,
+          "mtMk": 56,
+          "eotMk": 95,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 55,
+          "mtMk": 57,
+          "eotMk": 41,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Science": {
+          "botMk": 49,
+          "mtMk": 42,
+          "eotMk": 48,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Social Studies": {
+          "botMk": 66,
+          "mtMk": 63,
+          "eotMk": 66,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 54,
+          "mtMk": 72,
+          "eotMk": 69,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 93,
+          "mtMk": 85,
+          "eotMk": 56,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 45,
+          "mtMk": 66,
+          "eotMk": 42,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 71,
+          "mtMk": 43,
+          "eotMk": 92,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Luganda": {
+          "botMk": 77,
+          "mtMk": 80,
+          "eotMk": 58,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_24": {
+      "id": "stu_24",
+      "name": "Kalema Stella",
+      "class": "P.6B",
+      "sex": "F",
+      "house": "Elgon",
+      "marks": {
+        "English Language": {
+          "botMk": 56,
+          "mtMk": 47,
+          "eotMk": 90,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": 47,
+          "mtMk": 58,
+          "eotMk": 65,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 67,
+          "mtMk": 90,
+          "eotMk": 79,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 56,
+          "mtMk": 40,
+          "eotMk": 64,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 77,
+          "mtMk": 40,
+          "eotMk": 68,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 80,
+          "mtMk": 49,
+          "eotMk": 74,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 54,
+          "mtMk": 73,
+          "eotMk": 58,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 43,
+          "mtMk": 42,
+          "eotMk": 46,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 86,
+          "mtMk": 47,
+          "eotMk": 72,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_25": {
+      "id": "stu_25",
+      "name": "Kamara Ismail",
+      "class": "P.5A",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 55,
+          "mtMk": 65,
+          "eotMk": 79,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 86,
+          "mtMk": 48,
+          "eotMk": 58,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 84,
+          "mtMk": 75,
+          "eotMk": 85,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Social Studies": {
+          "botMk": 50,
+          "mtMk": 92,
+          "eotMk": 94,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Religious Education": {
+          "botMk": 68,
+          "mtMk": 43,
+          "eotMk": 95,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Kiswahili": {
+          "botMk": 73,
+          "mtMk": 84,
+          "eotMk": 73,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 66,
+          "mtMk": 93,
+          "eotMk": 67,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 63,
+          "mtMk": 95,
+          "eotMk": 83,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 55,
+          "mtMk": 94,
+          "eotMk": 78,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_26": {
+      "id": "stu_26",
+      "name": "Kansiime Brenda",
+      "class": "P.7A",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 66,
+          "mtMk": 73,
+          "eotMk": 53,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Mathematics": {
+          "botMk": 93,
+          "mtMk": 43,
+          "eotMk": 85,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Science": {
+          "botMk": 78,
+          "mtMk": 64,
+          "eotMk": 55,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 44,
+          "mtMk": 57,
+          "eotMk": 55,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 75,
+          "mtMk": 71,
+          "eotMk": 60,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 63,
+          "mtMk": 44,
+          "eotMk": 55,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 63,
+          "mtMk": 82,
+          "eotMk": 80,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Physical Education": {
+          "botMk": 64,
+          "mtMk": 61,
+          "eotMk": 59,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Luganda": {
+          "botMk": 42,
+          "mtMk": 42,
+          "eotMk": 94,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_27": {
+      "id": "stu_27",
+      "name": "Karuhanga Simon",
+      "class": "P.7B",
+      "sex": "M",
+      "house": "Rwenzori",
+      "marks": {
+        "English Language": {
+          "botMk": 88,
+          "mtMk": 95,
+          "eotMk": 81,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 48,
+          "mtMk": 49,
+          "eotMk": 60,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 89,
+          "mtMk": 86,
+          "eotMk": 55,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 61,
+          "mtMk": 85,
+          "eotMk": 87,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Religious Education": {
+          "botMk": 77,
+          "mtMk": 41,
+          "eotMk": 71,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 57,
+          "mtMk": 68,
+          "eotMk": 61,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 75,
+          "mtMk": 74,
+          "eotMk": 51,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Physical Education": {
+          "botMk": 75,
+          "mtMk": 84,
+          "eotMk": 84,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Luganda": {
+          "botMk": 45,
+          "mtMk": 57,
+          "eotMk": 83,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_28": {
+      "id": "stu_28",
+      "name": "Kasabiiti Ruth",
+      "class": "P.6A",
+      "sex": "F",
+      "house": "Elgon",
+      "marks": {
+        "English Language": {
+          "botMk": 91,
+          "mtMk": 60,
+          "eotMk": 61,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Mathematics": {
+          "botMk": 91,
+          "mtMk": 57,
+          "eotMk": 55,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 71,
+          "mtMk": 60,
+          "eotMk": 76,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Social Studies": {
+          "botMk": 66,
+          "mtMk": 41,
+          "eotMk": 85,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Religious Education": {
+          "botMk": 51,
+          "mtMk": 73,
+          "eotMk": 79,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Kiswahili": {
+          "botMk": 67,
+          "mtMk": 65,
+          "eotMk": 75,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 46,
+          "mtMk": 69,
+          "eotMk": 91,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Physical Education": {
+          "botMk": 93,
+          "mtMk": 43,
+          "eotMk": 49,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Luganda": {
+          "botMk": 41,
+          "mtMk": 92,
+          "eotMk": 85,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_29": {
+      "id": "stu_29",
+      "name": "Kasande Annet",
+      "class": "P.6B",
+      "sex": "M",
+      "house": "Nile",
+      "marks": {
+        "English Language": {
+          "botMk": 74,
+          "mtMk": 91,
+          "eotMk": 58,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Mathematics": {
+          "botMk": 50,
+          "mtMk": 47,
+          "eotMk": 76,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Science": {
+          "botMk": 69,
+          "mtMk": 41,
+          "eotMk": 90,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Social Studies": {
+          "botMk": 50,
+          "mtMk": 65,
+          "eotMk": 55,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Religious Education": {
+          "botMk": 78,
+          "mtMk": 42,
+          "eotMk": 47,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Kiswahili": {
+          "botMk": 84,
+          "mtMk": 81,
+          "eotMk": 61,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Music, Dance & Drama": {
+          "botMk": 83,
+          "mtMk": 82,
+          "eotMk": 90,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Physical Education": {
+          "botMk": 51,
+          "mtMk": 89,
+          "eotMk": 89,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        },
+        "Luganda": {
+          "botMk": 47,
+          "mtMk": 92,
+          "eotMk": 40,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_30": {
+      "id": "stu_30",
+      "name": "Kayondo Richard",
+      "class": "P.5A",
+      "sex": "F",
+      "house": "Victoria",
+      "marks": {
+        "English Language": {
+          "botMk": 78,
+          "mtMk": 82,
+          "eotMk": 81,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Mathematics": {
+          "botMk": 74,
+          "mtMk": 89,
+          "eotMk": 63,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D1",
+          "mtAgg": 1,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Science": {
+          "botMk": 87,
+          "mtMk": 62,
+          "eotMk": 62,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Social Studies": {
+          "botMk": 58,
+          "mtMk": 65,
+          "eotMk": 47,
+          "botGrade": "D3",
+          "botAgg": 3,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        },
+        "Religious Education": {
+          "botMk": 42,
+          "mtMk": 58,
+          "eotMk": 55,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Kiswahili": {
+          "botMk": 73,
+          "mtMk": 48,
+          "eotMk": 84,
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D2",
+          "eotAgg": 2
+        },
+        "Music, Dance & Drama": {
+          "botMk": 85,
+          "mtMk": 46,
+          "eotMk": 58,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D4",
+          "mtAgg": 4,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Physical Education": {
+          "botMk": 43,
+          "mtMk": 76,
+          "eotMk": 61,
+          "botGrade": "D4",
+          "botAgg": 4,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D3",
+          "eotAgg": 3
+        },
+        "Luganda": {
+          "botMk": 87,
+          "mtMk": 64,
+          "eotMk": 44,
+          "botGrade": "D1",
+          "botAgg": 1,
+          "mtGrade": "D3",
+          "mtAgg": 3,
+          "eotGrade": "D4",
+          "eotAgg": 4
+        }
+      },
+      "ctComment": "This pupil has worked hard this term.",
+      "htComment": "Approved. Keep it up!",
+      "ctInitials": "O.M",
+      "conduct": {
+        "punctuality": "GOOD",
+        "discipline": "GOOD",
+        "neatness": "GOOD",
+        "cooperation": "GOOD",
+        "attended": 72,
+        "outOf": 75
+      }
+    },
+    "stu_1773650632980": {
+      "name": "Birungi Jannie Mudondo",
+      "class": "P.5A",
+      "sex": "F",
+      "house": "Nile",
+      "marks": {},
+      "ctComment": "",
+      "htComment": "",
+      "ctInitials": "",
+      "conduct": {},
+      "id": "stu_1773650632980",
+      "photoUrl": "/photos/stu_1773650632980.jpeg"
+    },
+    "stu_1773652698388": {
+      "name": "Esther Mubbala",
+      "class": "P.7B",
+      "sex": "F",
+      "house": "Victoria",
+      "studentId": "1977",
+      "marks": {
+        "English Language": {
+          "botMk": "78",
+          "mtMk": "79",
+          "eotMk": "100",
+          "comment": "Good",
+          "initials": "P.M",
+          "botGrade": "D2",
+          "botAgg": 2,
+          "mtGrade": "D2",
+          "mtAgg": 2,
+          "eotGrade": "D1",
+          "eotAgg": 1
+        }
+      },
+      "ctComment": "Worked Hard",
+      "htComment": "Can do better",
+      "ctInitials": "",
+      "conduct": {
+        "punctuality": "good"
+      },
+      "id": "stu_1773652698388",
+      "photoUrl": "/photos/stu_1773652698388.jpeg"
+    }
+  },
+  "settings": {
+    "schoolName": "STANDARD JUNIOR NTUNGAMO",
+    "address": "Ntungamo, Uganda",
+    "tel": "Tel: 0772-000000  P.O Box 99 Ntungamo",
+    "year": "2025",
+    "term": "THREE",
+    "motto": "EXPLORE THE HEIGHT",
+    "termStart": "4th February 2026",
+    "termEnd": "24th April 2026",
+    "subjects": [
+      "English Language",
+      "Mathematics",
+      "Science",
+      "Social Studies",
+      "Religious Education",
+      "Kiswahili",
+      "Music, Dance & Drama",
+      "Physical Education",
+      "Luganda"
+    ]
+  }
+}
