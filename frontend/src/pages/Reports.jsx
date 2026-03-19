@@ -1,8 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
+import ReactDOM from "react-dom/client";
 import { getStudents, getSettings } from "../api";
 import * as XLSX from "xlsx";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
+const PRE_PRIMARY_CLASSES = ["BABY", "MIDDLE", "TOP"];
+const isPrePrimary = (cls) => PRE_PRIMARY_CLASSES.some(p => (cls||"").toUpperCase().includes(p));
 
 export default function Reports() {
   const [students,    setStudents]    = useState([]);
@@ -35,37 +39,35 @@ export default function Reports() {
     container.id = "sjn-print-root";
     container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#fff;overflow:auto;";
     document.body.appendChild(container);
-    container.innerHTML = list.map(s => buildCardHTML(s, settings)).join("");
 
-    const images = container.querySelectorAll("img");
-    const imagePromises = Array.from(images).map(img =>
-      new Promise(res => { img.onload = res; img.onerror = res; if (img.complete) res(); })
+    // Use React to render — preview and print are now IDENTICAL
+    const root = ReactDOM.createRoot(container);
+    root.render(
+      <div>
+        {list.map(s => (
+          <div key={s.id} style={{ pageBreakAfter:"always", breakAfter:"page" }}>
+            {isPrePrimary(s.class)
+              ? <PrePrimaryCard s={s} settings={settings} />
+              : <ReportCard s={s} settings={settings} />
+            }
+          </div>
+        ))}
+      </div>
     );
 
-    Promise.all(imagePromises).then(() => {
-      setTimeout(() => {
-        window.print();
-
-        let cleaned = false;
-        const cleanup = () => {
-          if (cleaned) return;
-          cleaned = true;
-          container.remove();
-          window.removeEventListener("afterprint", cleanup);
-          clearInterval(pollInterval);
-        };
-
-        window.addEventListener("afterprint", cleanup);
-
-        const pollInterval = setInterval(() => {
-          if (!document.hidden) {
-            setTimeout(cleanup, 300);
-          }
-        }, 500);
-
-        setTimeout(cleanup, 30000);
-      }, 500);
-    });
+    setTimeout(() => {
+      window.print();
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        root.unmount();
+        container.remove();
+        window.removeEventListener("afterprint", cleanup);
+      };
+      window.addEventListener("afterprint", cleanup);
+      setTimeout(cleanup, 30000);
+    }, 800);
   };
 
   const printAll    = () => doPrint(cls ? students.filter(s => s.class === cls) : students);
@@ -117,9 +119,8 @@ export default function Reports() {
   if (!settings) return <div style={{ padding:28, color:"#6b7e96" }}>Loading…</div>;
 
   const filteredStudents = cls ? students.filter(s => s.class === cls) : students;
-
-  const PAGE_SIZE   = 10;
-  const totalPages  = Math.ceil(preview.length / PAGE_SIZE);
+  const PAGE_SIZE    = 10;
+  const totalPages   = Math.ceil(preview.length / PAGE_SIZE);
   const visibleCards = preview.slice(previewPage * PAGE_SIZE, (previewPage + 1) * PAGE_SIZE);
 
   return (
@@ -128,10 +129,7 @@ export default function Reports() {
         @media print {
           body > *:not(#sjn-print-root) { display:none !important; }
           #sjn-print-root { display:block !important; position:static !important; }
-          #sjn-print-root > div {
-            page-break-after: always !important;
-            break-after: page !important;
-          }
+          #sjn-print-root > div { page-break-after:always !important; break-after:page !important; }
           @page { size: A4 portrait; margin: 5mm; }
         }
       `}</style>
@@ -193,19 +191,9 @@ export default function Reports() {
 
               {totalPages > 1 && (
                 <div style={{ display:"flex", gap:8, alignItems:"center", padding:"10px 20px", borderBottom:"1px solid #d1dbe8", background:"#f8fafd" }}>
-                  <button
-                    onClick={() => setPreviewPage(p => Math.max(0, p - 1))}
-                    disabled={previewPage === 0}
-                    style={{ ...btnOutline, opacity: previewPage === 0 ? 0.4 : 1 }}
-                  >← Prev</button>
-                  <span style={{ fontSize:13, color:"#6b7e96" }}>
-                    Page {previewPage + 1} of {totalPages} · showing {visibleCards.length} of {preview.length} students
-                  </span>
-                  <button
-                    onClick={() => setPreviewPage(p => Math.min(totalPages - 1, p + 1))}
-                    disabled={previewPage === totalPages - 1}
-                    style={{ ...btnOutline, opacity: previewPage === totalPages - 1 ? 0.4 : 1 }}
-                  >Next →</button>
+                  <button onClick={() => setPreviewPage(p => Math.max(0,p-1))} disabled={previewPage===0} style={{ ...btnOutline, opacity:previewPage===0?0.4:1 }}>← Prev</button>
+                  <span style={{ fontSize:13, color:"#6b7e96" }}>Page {previewPage+1} of {totalPages} · showing {visibleCards.length} of {preview.length} students</span>
+                  <button onClick={() => setPreviewPage(p => Math.min(totalPages-1,p+1))} disabled={previewPage===totalPages-1} style={{ ...btnOutline, opacity:previewPage===totalPages-1?0.4:1 }}>Next →</button>
                 </div>
               )}
 
@@ -213,10 +201,13 @@ export default function Reports() {
                 {visibleCards.map(s => (
                   <div key={s.id} style={{ marginBottom:40 }}>
                     <div style={{ fontSize:11, fontWeight:700, color:"#6b7e96", marginBottom:8, textTransform:"uppercase", letterSpacing:"0.5px" }}>
-                      {s.name} — {s.class}
+                      {s.name} — {s.class} {isPrePrimary(s.class) ? "🟣 Pre-Primary" : "🔵 Primary"}
                     </div>
                     <div style={{ transform:"scale(0.80)", transformOrigin:"top left", width:"125%", boxShadow:"0 4px 24px rgba(0,0,0,0.2)" }}>
-                      <ReportCard s={s} settings={settings} />
+                      {isPrePrimary(s.class)
+                        ? <PrePrimaryCard s={s} settings={settings} />
+                        : <ReportCard s={s} settings={settings} />
+                      }
                     </div>
                   </div>
                 ))}
@@ -226,12 +217,8 @@ export default function Reports() {
         </>
       )}
 
-      {/* ── MARKS IMPORT TAB ── */}
-      {activeTab === "marks" && (
-        <MarksImport />
-      )}
+      {activeTab === "marks" && <MarksImport />}
 
-      {/* ── STUDENTS IMPORT TAB ── */}
       {activeTab === "import" && (
         <div>
           {importMsg && <div style={{ background:"#dcfce7", color:"#166534", border:"1px solid #bbf7d0", borderRadius:8, padding:"12px 16px", marginBottom:16, fontSize:13 }}>{importMsg}</div>}
@@ -255,7 +242,7 @@ export default function Reports() {
               <div style={uiCardHead}>ℹ️ Expected Format</div>
               <div style={{ padding:20, fontSize:13, color:"#6b7e96" }}>
                 <p style={{ marginBottom:12 }}>Column headers in <strong>row 1</strong>:</p>
-                {[["Name","Required"],["Class","e.g. P.7A"],["Sex / Gender","M or F"],["House","House name"]].map(([c,d])=>(
+                {[["Name","Required"],["Class","e.g. P.7A or BABY"],["Sex / Gender","M or F"],["House","House name"]].map(([c,d])=>(
                   <div key={c} style={{ display:"flex", gap:10, marginBottom:6 }}><span style={{ fontWeight:700, color:"#1a3a5c", minWidth:80 }}>{c}</span><span>{d}</span></div>
                 ))}
               </div>
@@ -303,7 +290,6 @@ function MarksImport() {
   const [marks,    setMarks]    = useState({});
   const [saving,   setSaving]   = useState(false);
   const [msg,      setMsg]      = useState("");
-
   const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
   useEffect(() => {
@@ -332,18 +318,14 @@ function MarksImport() {
   }, [cls, students, subjects]);
 
   const setMark = (sid, subj, key, val) => {
-    setMarks(prev => ({
-      ...prev,
-      [sid]: { ...prev[sid], [subj]: { ...(prev[sid]?.[subj]||{}), [key]: val } }
-    }));
+    setMarks(prev => ({ ...prev, [sid]: { ...prev[sid], [subj]: { ...(prev[sid]?.[subj]||{}), [key]: val } } }));
   };
 
   const saveAll = async () => {
     setSaving(true); setMsg("");
     for (const s of filtered) {
       await fetch(`${BASE}/api/students/${s.id}`, {
-        method:"PUT",
-        headers:{"Content-Type":"application/json"},
+        method:"PUT", headers:{"Content-Type":"application/json"},
         body: JSON.stringify({ marks: marks[s.id] || {} })
       });
     }
@@ -354,7 +336,6 @@ function MarksImport() {
   return (
     <div>
       {msg && <div style={{ background:"#dcfce7", color:"#166534", border:"1px solid #bbf7d0", borderRadius:8, padding:"12px 16px", marginBottom:16, fontSize:13 }}>{msg}</div>}
-
       <div style={{ display:"flex", gap:12, marginBottom:20, alignItems:"center", flexWrap:"wrap" }}>
         <select value={cls} onChange={e => setCls(e.target.value)} style={{ padding:"9px 12px", border:"1.5px solid #d1dbe8", borderRadius:7, fontSize:13, minWidth:160 }}>
           <option value="">— Select a Class —</option>
@@ -365,13 +346,11 @@ function MarksImport() {
           {saving ? "Saving…" : "💾 Save All Marks"}
         </button>
       </div>
-
       {filtered.length === 0 && (
         <div style={{ padding:32, textAlign:"center", color:"#6b7e96", background:"#fff", borderRadius:10, border:"1px solid #d1dbe8" }}>
           Select a class above to start entering marks.
         </div>
       )}
-
       {filtered.length > 0 && (
         <div style={{ overflowX:"auto", background:"#fff", borderRadius:10, border:"1px solid #d1dbe8" }}>
           <table style={{ borderCollapse:"collapse", fontSize:12, whiteSpace:"nowrap" }}>
@@ -384,29 +363,24 @@ function MarksImport() {
               </tr>
               <tr style={{ background:"#fafbfd" }}>
                 <th style={{ padding:"6px 14px", border:"1px solid #d1dbe8", position:"sticky", left:0, background:"#fafbfd", zIndex:2 }}></th>
-                {subjects.map(subj => (
-                  ["BOT","MT","EOT"].map(t => (
-                    <th key={subj+t} style={{ padding:"6px 8px", border:"1px solid #d1dbe8", fontWeight:600, color:"#6b7e96", textAlign:"center", minWidth:58 }}>{t}</th>
-                  ))
-                ))}
+                {subjects.map(subj => ["BOT","MT","EOT"].map(t => (
+                  <th key={subj+t} style={{ padding:"6px 8px", border:"1px solid #d1dbe8", fontWeight:600, color:"#6b7e96", textAlign:"center", minWidth:58 }}>{t}</th>
+                )))}
               </tr>
             </thead>
             <tbody>
               {filtered.map((s, i) => (
-                <tr key={s.id} style={{ background: i%2===0?"#fff":"#fafbfd" }}>
+                <tr key={s.id} style={{ background:i%2===0?"#fff":"#fafbfd" }}>
                   <td style={{ padding:"6px 14px", border:"1px solid #d1dbe8", fontWeight:600, color:"#1a3a5c", position:"sticky", left:0, background:i%2===0?"#fff":"#fafbfd", zIndex:1 }}>{s.name}</td>
-                  {subjects.map(subj => (
-                    ["botMk","mtMk","eotMk"].map(key => (
-                      <td key={subj+key} style={{ padding:"4px 6px", border:"1px solid #d1dbe8", textAlign:"center" }}>
-                        <input
-                          type="number" min="0" max="100"
-                          value={marks[s.id]?.[subj]?.[key] ?? ""}
-                          onChange={e => setMark(s.id, subj, key, e.target.value)}
-                          style={{ width:52, padding:"4px 6px", border:"1px solid #d1dbe8", borderRadius:4, fontSize:12, textAlign:"center" }}
-                        />
-                      </td>
-                    ))
-                  ))}
+                  {subjects.map(subj => ["botMk","mtMk","eotMk"].map(key => (
+                    <td key={subj+key} style={{ padding:"4px 6px", border:"1px solid #d1dbe8", textAlign:"center" }}>
+                      <input type="number" min="0" max="100"
+                        value={marks[s.id]?.[subj]?.[key] ?? ""}
+                        onChange={e => setMark(s.id, subj, key, e.target.value)}
+                        style={{ width:52, padding:"4px 6px", border:"1px solid #d1dbe8", borderRadius:4, fontSize:12, textAlign:"center" }}
+                      />
+                    </td>
+                  )))}
                 </tr>
               ))}
             </tbody>
@@ -417,14 +391,13 @@ function MarksImport() {
   );
 }
 
-// ── REPORT CARD REACT COMPONENT ────────────────────────────
+// ── PRIMARY REPORT CARD ────────────────────────────────────
 function ReportCard({ s, settings }) {
   const subjects = settings.subjects || [];
   const marks    = s.marks || {};
   const rows     = subjects.map(subj => ({ subj, ...(marks[subj]||{}) })).filter(r => r.botMk||r.mtMk||r.eotMk);
-
-  const sumMk  = (key) => rows.reduce((a,r) => a+(parseFloat(r[key])||0), 0);
-  const n      = rows.length || 1;
+  const sumMk    = (key) => rows.reduce((a,r) => a+(parseFloat(r[key])||0), 0);
+  const n        = rows.length || 1;
   const botTotal = sumMk("botMk"); const botAgg = sumMk("botAgg");
   const mtTotal  = sumMk("mtMk");  const mtAgg  = sumMk("mtAgg");
   const eotTotal = sumMk("eotMk"); const eotAgg = sumMk("eotAgg");
@@ -434,21 +407,17 @@ function ReportCard({ s, settings }) {
   return (
     <div style={{ width:"200mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box" }}>
       <div style={{ textAlign:"center", marginBottom:"3mm" }}>
-        <div style={{ fontSize:"22pt", fontWeight:900, letterSpacing:"0.5px" }}>STANDARD JUNIOR NTUNGAMO</div>
+        <div style={{ fontSize:"22pt", fontWeight:900 }}>STANDARD JUNIOR NTUNGAMO</div>
         <div style={{ fontSize:"8pt" }}>RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
         <div style={{ fontSize:"8pt" }}>TEL:0772670106/0753711301</div>
         <div style={{ fontSize:"9.5pt", fontWeight:700, marginTop:"2mm", textDecoration:"underline" }}>
           PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
         </div>
       </div>
-
       <div style={{ display:"flex", gap:"4mm", marginBottom:"3mm", alignItems:"flex-start" }}>
         <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
           <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
-          {s.photoUrl
-            ? <img src={`${BASE}${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
-            : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>
-          }
+          {s.photoUrl ? <img src={`${BASE}${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
         </div>
         <div style={{ flex:1, fontSize:"8.5pt" }}>
           <div style={{ fontSize:"11pt", fontWeight:900, marginBottom:"2mm" }}>{s.name}</div>
@@ -464,7 +433,6 @@ function ReportCard({ s, settings }) {
           </div>
         </div>
       </div>
-
       <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
         <thead>
           <tr style={{ background:"#e8c0c6" }}>
@@ -482,8 +450,7 @@ function ReportCard({ s, settings }) {
             <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
             <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
             <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
-            <th style={TH("center")}></th>
-            <th style={TH("center")}></th>
+            <th style={TH("center")}></th><th style={TH("center")}></th>
           </tr>
         </thead>
         <tbody>
@@ -501,53 +468,44 @@ function ReportCard({ s, settings }) {
           ))}
         </tbody>
       </table>
-
       <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
         <thead>
           <tr style={{ background:"#e8c0c6" }}>
-            <th style={TH("center","28mm")} colSpan={2}>SUMMARY OF TERM PERFORMNCE</th>
-            <th style={TH("center")}>BOT</th>
-            <th style={TH("center")}>MT</th>
-            <th style={TH("center")}>EOT</th>
-            <th style={TH("center")}>FINAL</th>
+            <th style={TH("center","28mm")} colSpan={2}>SUMMARY OF TERM PERFORMANCE</th>
+            <th style={TH("center")}>BOT</th><th style={TH("center")}>MT</th>
+            <th style={TH("center")}>EOT</th><th style={TH("center")}>FINAL</th>
           </tr>
         </thead>
         <tbody>
           {[
-            ["TOTAL",     botTotal,                    mtTotal,                    eotTotal,                    eotTotal],
-            ["AVERAGE",   (botTotal/n).toFixed(2),     (mtTotal/n).toFixed(2),     (eotTotal/n).toFixed(2),     (eotTotal/n).toFixed(2)],
-            ["AGGREGATE", botAgg,                      mtAgg,                      eotAgg,                      eotAgg],
-            ["DIVISION",  "—",                         "—",                        s._calc?.division||"—",      s._calc?.division||"—"],
+            ["TOTAL",     botTotal,                (mtTotal),               eotTotal,               eotTotal],
+            ["AVERAGE",   (botTotal/n).toFixed(2), (mtTotal/n).toFixed(2),  (eotTotal/n).toFixed(2),(eotTotal/n).toFixed(2)],
+            ["AGGREGATE", botAgg,                  mtAgg,                   eotAgg,                 eotAgg],
+            ["DIVISION",  "—",                     "—",                     s._calc?.division||"—", s._calc?.division||"—"],
           ].map(([param,b,m,e,f]) => (
             <tr key={param}>
               <td style={TD("left",true,"",true)} colSpan={2}>{param}</td>
-              <td style={TD("center")}>{b}</td>
-              <td style={TD("center")}>{m}</td>
-              <td style={TD("center")}>{e}</td>
-              <td style={{ ...TD("center"), fontWeight:700 }}>{f}</td>
+              <td style={TD("center")}>{b}</td><td style={TD("center")}>{m}</td>
+              <td style={TD("center")}>{e}</td><td style={{ ...TD("center"), fontWeight:700 }}>{f}</td>
             </tr>
           ))}
         </tbody>
       </table>
-
+      {/* Primary D1-D9 Grading */}
       <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7pt", marginBottom:"2mm" }}>
-        <tbody>
-          <tr>
-            <td style={{ border:"1px solid #999", padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"#eedcde", width:"24mm" }}>GRADING SYSTEM</td>
-            {[["D1","85-100"],["D2","70-84"],["D3","55-69"],["D4","40-54"],["D5","30-39"],["D6","20-29"],["D7","10-19"],["D8","5-9"],["D9","0-4"]].map(([g,r]) => (
-              <td key={g} style={{ border:"1px solid #999", padding:"1mm 2mm", textAlign:"center", background:"#fff" }}>
-                <div style={{ fontWeight:700 }}>{g}</div><div>{r}</div>
-              </td>
-            ))}
-          </tr>
-        </tbody>
+        <tbody><tr>
+          <td style={{ border:"1px solid #999", padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"#eedcde", width:"24mm" }}>GRADING SYSTEM</td>
+          {[["D1","95-100"],["D2","80-94"],["C3","70-79"],["C4","65-69"],["C5","60-64"],["C6","55-59"],["P7","50-54"],["P8","45-49"],["F9","0-44"]].map(([g,r]) => (
+            <td key={g} style={{ border:"1px solid #999", padding:"1mm 2mm", textAlign:"center", background:"#fff" }}>
+              <div style={{ fontWeight:700 }}>{g}</div><div>{r}</div>
+            </td>
+          ))}
+        </tr></tbody>
       </table>
-
       <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
         <div style={{ fontWeight:700, marginBottom:"1mm" }}>Conduct Report</div>
         <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
       </div>
-
       <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
         <div style={{ fontWeight:700, marginBottom:"1mm" }}>Class Teacher's Comments</div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
@@ -558,7 +516,6 @@ function ReportCard({ s, settings }) {
           </div>
         </div>
       </div>
-
       <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"3mm", background:"#fff", fontSize:"8.5pt" }}>
         <div style={{ fontWeight:700, marginBottom:"1mm" }}>Head Teacher's Comments</div>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
@@ -569,176 +526,149 @@ function ReportCard({ s, settings }) {
           </div>
         </div>
       </div>
-
       <div style={{ fontSize:"8.5pt", marginBottom:"1.5mm" }}>
         <span style={{ fontWeight:700 }}>Next Term Starts </span>
         <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm", marginRight:"6mm" }}>{settings.termStart}</span>
         <span style={{ fontWeight:700 }}>And Ends </span>
         <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm" }}>{settings.termEnd}</span>
       </div>
-      <div style={{ fontSize:"7.5pt", textAlign:"center", marginBottom:12 }}>
-        THIS REPORT IS NOT VALID WITHOUT THE HEADTEACHER'S STAMP AND SIGNATURE
-      </div>
+      <div style={{ fontSize:"7.5pt", textAlign:"center", marginBottom:12 }}>THIS REPORT IS NOT VALID WITHOUT THE HEADTEACHER'S STAMP AND SIGNATURE</div>
       <div style={{ textAlign:"center", fontSize:"9pt", fontStyle:"italic", letterSpacing:"3px" }}>EXPLORE THE HEIGHT</div>
     </div>
   );
 }
 
-// ── HTML STRING VERSION for printing ──────────────────────
-function buildCardHTML(s, settings) {
-  const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
-  const subjects = settings.subjects || [];
-  const marks    = s.marks || {};
-  const rows     = subjects.map(subj => ({ subj, ...(marks[subj]||{}) })).filter(r => r.botMk||r.mtMk||r.eotMk);
-  const sumMk    = (key) => rows.reduce((a,r) => a+(parseFloat(r[key])||0), 0);
-  const n        = rows.length || 1;
-  const botTotal = sumMk("botMk"); const botAgg = sumMk("botAgg");
-  const mtTotal  = sumMk("mtMk");  const mtAgg  = sumMk("mtAgg");
-  const eotTotal = sumMk("eotMk"); const eotAgg = sumMk("eotAgg");
+// ── PRE-PRIMARY GRADE HELPER ───────────────────────────────
+function prePrimaryGrade(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "";
+  if (m >= 95) return "A+";
+  if (m >= 90) return "A";
+  if (m >= 82) return "B+";
+  if (m >= 75) return "B";
+  if (m >= 70) return "C+";
+  if (m >= 60) return "C";
+  if (m >= 55) return "D";
+  if (m >= 50) return "E";
+  return "F";
+}
+
+// ── PRE-PRIMARY REPORT CARD ────────────────────────────────
+function PrePrimaryCard({ s, settings }) {
+  const subjects  = settings.subjects || [];
+  const marks     = s.marks || {};
+  const rows      = subjects.map(subj => ({ subj, ...(marks[subj]||{}) })).filter(r => r.botMk||r.mtMk||r.eotMk);
   const termLabel = settings.term==="ONE"?"T1":settings.term==="TWO"?"T2":"T3";
-  const div = s._calc?.division || "—";
-  const border = "1px solid #999";
+  const B = "1px solid #999";
 
-  const thStyle = (align="center", extra="") =>
-    `border:${border};padding:1.5mm 2mm;font-weight:700;font-size:7.5pt;text-align:${align};background:#e8c0c6;${extra}`;
-  const tdStyle = (align="center", bold=false, extra="") =>
-    `border:${border};padding:1.5mm 2mm;font-size:7.5pt;text-align:${align};${bold?"font-weight:700;":""}background:#fff;${extra}`;
-
-  const markRows = rows.map((r,i) => `
-    <tr style="background:${i%2===0?"#fff8f9":"#fff"}">
-      <td style="${tdStyle("left",true)}">${r.subj}</td>
-      <td style="${tdStyle()}">${r.botMk||""}</td><td style="${tdStyle()}">${r.botAgg||""}</td>
-      <td style="${tdStyle()}">${r.mtMk||""}</td><td style="${tdStyle()}">${r.mtAgg||""}</td>
-      <td style="${tdStyle()}">${r.eotMk||""}</td><td style="${tdStyle()}">${r.eotAgg||""}</td>
-      <td style="${tdStyle("center",true)}">${r.eotMk||""}</td>
-      <td style="${tdStyle("center",true)}">${r.eotAgg||""}</td>
-      <td style="${tdStyle("left")}">${r.comment||""}</td>
-      <td style="${tdStyle()}">${r.initials||""}</td>
-    </tr>`).join("");
-
-  const summaryRows = [
-    ["TOTAL",     botTotal,                  mtTotal,                  eotTotal,                  eotTotal],
-    ["AVERAGE",   (botTotal/n).toFixed(2),   (mtTotal/n).toFixed(2),   (eotTotal/n).toFixed(2),   (eotTotal/n).toFixed(2)],
-    ["AGGREGATE", botAgg,                    mtAgg,                    eotAgg,                    eotAgg],
-    ["DIVISION",  "—",                       "—",                      div,                       div],
-  ].map(([p,b,m,e,f]) => `
-    <tr>
-      <td colspan="2" style="${tdStyle("left",true,"background:#eedcde;")}">${p}</td>
-      <td style="${tdStyle()}">${b}</td>
-      <td style="${tdStyle()}">${m}</td>
-      <td style="${tdStyle()}">${e}</td>
-      <td style="${tdStyle("center",true)}">${f}</td>
-    </tr>`).join("");
-
-  const gradingCells = [["D1","95-100"],["D2","80-94"],["C3","70-79"],["C4","65-69"],["C5","60-64"],["C6","55-59"],["P7","50-54"],["P8","45-49"],["F9","0-44"]]
-    .map(([g,r]) => `<td style="border:${border};padding:1mm 2mm;text-align:center;font-size:7pt;background:#fff;"><div style="font-weight:700;">${g}</div><div>${r}</div></td>`).join("");
-
-  const photoHTML = s.photoUrl
-    ? `<img src="${BASE}${s.photoUrl}" style="width:20mm;height:24mm;object-fit:cover;border:${border};" />`
-    : `<div style="width:20mm;height:24mm;border:${border};background:#fff;"></div>`;
-
-  return `
-  <div style="width:200mm;background:#f9d6dc;font-family:Arial,sans-serif;padding:8mm 10mm;box-sizing:border-box;page-break-after:always;break-after:page;">
-    <div style="text-align:center;margin-bottom:3mm;">
-      <div style="font-size:22pt;font-weight:900;">STANDARD JUNIOR NTUNGAMO</div>
-      <div style="font-size:8pt;">RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
-      <div style="font-size:8pt;">TEL:0772670106/0753711301</div>
-      <div style="font-size:9.5pt;font-weight:700;margin-top:2mm;text-decoration:underline;">
-        PRIMARY LEVEL END OF TERM REPORT ${settings.year} ${termLabel}
-      </div>
-    </div>
-    <div style="display:flex;gap:4mm;margin-bottom:3mm;align-items:flex-start;">
-      <div style="display:flex;flex-direction:column;align-items:center;flex-shrink:0;">
-        <div style="font-size:8pt;font-weight:700;margin-bottom:1mm;">${s._calc?.position||""}</div>
-        ${photoHTML}
-      </div>
-      <div style="flex:1;font-size:8.5pt;">
-        <div style="font-size:11pt;font-weight:900;margin-bottom:2mm;">${s.name}</div>
-        <div style="margin-bottom:1.5mm;"><span style="font-weight:700;">Class </span><span style="border-bottom:1px solid #555;display:inline-block;min-width:18mm;">${s.class||""}</span></div>
-        <div style="margin-bottom:1.5mm;"><span style="font-weight:700;">Sex </span><span style="border-bottom:1px solid #555;display:inline-block;min-width:8mm;">${s.sex||""}</span></div>
-        <div><span style="font-weight:700;">House </span><span style="border-bottom:1px solid #555;display:inline-block;min-width:18mm;">${s.house||""}</span></div>
-      </div>
-      <div style="border:${border};background:#fff;flex-shrink:0;min-width:45mm;">
-        <div style="text-align:center;font-weight:700;font-size:8.5pt;border-bottom:${border};padding:1.5mm 3mm;background:#ece0e2;">POSITIONING</div>
-        <div style="display:flex;border-bottom:${border};">
-          <div style="flex:1;border-right:${border};padding:1.5mm 2mm;font-weight:700;font-size:7.5pt;">POSITION (CLASS)</div>
-          <div style="flex:1;padding:1.5mm 2mm;font-weight:700;font-size:8pt;text-align:center;">${s._calc?.position||""} out of ${s._calc?.outOf||""}</div>
+  return (
+    <div style={{ width:"200mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box" }}>
+      <div style={{ textAlign:"center", marginBottom:"3mm" }}>
+        <div style={{ fontSize:"22pt", fontWeight:900 }}>STANDARD JUNIOR NTUNGAMO</div>
+        <div style={{ fontSize:"8pt" }}>RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
+        <div style={{ fontSize:"8pt" }}>TEL:0772670106/0753711301</div>
+        <div style={{ fontSize:"9.5pt", fontWeight:700, marginTop:"2mm", textDecoration:"underline" }}>
+          PRE-PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
         </div>
       </div>
-    </div>
-    <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin-bottom:2mm;">
-      <thead>
-        <tr style="background:#e8c0c6;">
-          <th style="${thStyle("left","width:22mm;")}">SUBJECT</th>
-          <th style="${thStyle()}" colspan="2">BOT</th>
-          <th style="${thStyle()}" colspan="2">MT</th>
-          <th style="${thStyle()}" colspan="2">EOT</th>
-          <th style="${thStyle()}" colspan="2">FINAL</th>
-          <th style="${thStyle("center","width:30mm;")}">TEACHER COMMENTS</th>
-          <th style="${thStyle("center","width:12mm;")}">INITIALS</th>
-        </tr>
-        <tr style="background:#eedcde;">
-          <th style="${thStyle("left")}"></th>
-          <th style="${thStyle("center","width:9mm;")}">MK</th><th style="${thStyle("center","width:8mm;")}">AG</th>
-          <th style="${thStyle("center","width:9mm;")}">MK</th><th style="${thStyle("center","width:8mm;")}">AG</th>
-          <th style="${thStyle("center","width:9mm;")}">MK</th><th style="${thStyle("center","width:8mm;")}">AG</th>
-          <th style="${thStyle("center","width:9mm;")}">MK</th><th style="${thStyle("center","width:8mm;")}">AG</th>
-          <th style="${thStyle()}"></th><th style="${thStyle()}"></th>
-        </tr>
-      </thead>
-      <tbody>${markRows}</tbody>
-    </table>
-    <table style="width:100%;border-collapse:collapse;font-size:7.5pt;margin-bottom:2mm;">
-      <thead>
-        <tr style="background:#e8c0c6;">
-          <th colspan="2" style="${thStyle("center")}">SUMMARY OF TERM PERFORMNCE</th>
-          <th style="${thStyle()}">BOT</th><th style="${thStyle()}">MT</th>
-          <th style="${thStyle()}">EOT</th><th style="${thStyle()}">FINAL</th>
-        </tr>
-      </thead>
-      <tbody>${summaryRows}</tbody>
-    </table>
-    <table style="width:100%;border-collapse:collapse;font-size:7pt;margin-bottom:2mm;">
-      <tbody><tr>
-        <td style="border:${border};padding:1mm 2mm;font-weight:700;font-size:7.5pt;background:#eedcde;width:24mm;">GRADING SYSTEM</td>
-        ${gradingCells}
-      </tr></tbody>
-    </table>
-    <div style="border:${border};padding:2mm 3mm;margin-bottom:2mm;background:#fff;font-size:8.5pt;">
-      <div style="font-weight:700;margin-bottom:1mm;">Conduct Report</div>
-      <div style="border-bottom:1px solid #555;min-height:8mm;font-style:italic;">${s.conduct?.punctuality||""}</div>
-    </div>
-    <div style="border:${border};padding:2mm 3mm;margin-bottom:2mm;background:#fff;font-size:8.5pt;">
-      <div style="font-weight:700;margin-bottom:1mm;">Class Teacher's Comments</div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;">
-        <div style="font-style:italic;flex:1;min-height:8mm;">${s.ctComment||""}</div>
-        <div style="text-align:center;margin-left:4mm;flex-shrink:0;">
-          <div style="font-size:7.5pt;margin-bottom:1mm;">Signature</div>
-          <div style="border-bottom:1px solid #555;width:30mm;"></div>
+      <div style={{ display:"flex", gap:"4mm", marginBottom:"3mm", alignItems:"flex-start" }}>
+        <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
+          <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
+          {s.photoUrl ? <img src={`${BASE}${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
+        </div>
+        <div style={{ flex:1, fontSize:"8.5pt" }}>
+          <div style={{ fontSize:"11pt", fontWeight:900, marginBottom:"2mm" }}>{s.name}</div>
+          <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>Class </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"18mm" }}>{s.class||""}</span></div>
+          <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>Gender </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"8mm" }}>{s.sex||""}</span></div>
+          <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>SchPay </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm" }}>{s.studentId||""}</span></div>
+        </div>
+        <div style={{ border:B, background:"#fff", flexShrink:0, minWidth:"45mm" }}>
+          <div style={{ textAlign:"center", fontWeight:700, fontSize:"8.5pt", borderBottom:B, padding:"1.5mm 3mm", background:"#ece0e2" }}>POSITIONING</div>
+          <div style={{ display:"flex", borderBottom:B }}>
+            <div style={{ flex:1, borderRight:B, padding:"1.5mm 2mm", fontWeight:700, fontSize:"7.5pt" }}>POSITION (CLASS)</div>
+            <div style={{ flex:1, padding:"1.5mm 2mm", fontWeight:700, fontSize:"8pt", textAlign:"center" }}>{s._calc?.position||""} out of {s._calc?.outOf||""}</div>
+          </div>
         </div>
       </div>
-    </div>
-    <div style="border:${border};padding:2mm 3mm;margin-bottom:3mm;background:#fff;font-size:8.5pt;">
-      <div style="font-weight:700;margin-bottom:1mm;">Head Teacher's Comments</div>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;">
-        <div style="font-style:italic;flex:1;min-height:8mm;">${s.htComment||""}</div>
-        <div style="text-align:center;margin-left:4mm;flex-shrink:0;">
-          <div style="font-size:7.5pt;margin-bottom:1mm;">Signature</div>
-          <div style="border-bottom:1px solid #555;width:30mm;"></div>
+      <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
+        <thead>
+          <tr style={{ background:"#e8c0c6" }}>
+            <th style={TH("left","22mm")}>SUBJECT</th>
+            <th style={TH("center")} colSpan={2}>BOT</th>
+            <th style={TH("center")} colSpan={2}>MT</th>
+            <th style={TH("center")} colSpan={2}>EOT</th>
+            <th style={TH("center")} colSpan={2}>FINAL</th>
+            <th style={TH("center","30mm")}>COMMENT</th>
+            <th style={TH("center","12mm")}>INITIALS</th>
+          </tr>
+          <tr style={{ background:"#eedcde" }}>
+            <th style={TH("left","22mm")}></th>
+            <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
+            <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
+            <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
+            <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
+            <th style={TH("center")}></th><th style={TH("center")}></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r,i) => (
+            <tr key={r.subj} style={{ background:i%2===0?"#fff8f9":"#fff" }}>
+              <td style={TD("left",true)}>{r.subj}</td>
+              <td style={TD("center")}>{r.botMk||""}</td><td style={TD("center",false,true)}>{prePrimaryGrade(r.botMk)}</td>
+              <td style={TD("center")}>{r.mtMk||""}</td><td style={TD("center",false,true)}>{prePrimaryGrade(r.mtMk)}</td>
+              <td style={TD("center")}>{r.eotMk||""}</td><td style={TD("center",false,true)}>{prePrimaryGrade(r.eotMk)}</td>
+              <td style={TD("center")}>{r.eotMk||""}</td><td style={TD("center",false,true)}>{prePrimaryGrade(r.eotMk)}</td>
+              <td style={TD("left")}>{r.comment||""}</td>
+              <td style={TD("center")}>{r.initials||""}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {/* Pre-Primary A+/A/B+ Grading Scale */}
+      <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7pt", marginBottom:"2mm" }}>
+        <tbody><tr>
+          <td style={{ border:"1px solid #999", padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"#eedcde", width:"24mm" }}>GRADING SCALE</td>
+          {[["A+","95-100"],["A","90-94"],["B+","82-89"],["B","75-81"],["C+","70-74"],["C","60-69"],["D","55-59"],["E","50-54"],["F","0-49"]].map(([g,r]) => (
+            <td key={g} style={{ border:"1px solid #999", padding:"1mm 2mm", textAlign:"center", background:"#fff" }}>
+              <div style={{ fontWeight:700 }}>{g}</div><div>{r}</div>
+            </td>
+          ))}
+        </tr></tbody>
+      </table>
+      <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ fontWeight:700, marginBottom:"1mm" }}>Conduct Report</div>
+        <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
+      </div>
+      <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ fontWeight:700, marginBottom:"1mm" }}>Class Teacher's Comments</div>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
+          <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.ctComment||""}</div>
+          <div style={{ textAlign:"center", marginLeft:"4mm", flexShrink:0 }}>
+            <div style={{ fontSize:"7.5pt", marginBottom:"1mm" }}>Signature</div>
+            <div style={{ borderBottom:"1px solid #555", width:"30mm" }}></div>
+          </div>
         </div>
       </div>
+      <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"3mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ fontWeight:700, marginBottom:"1mm" }}>Head Teacher's Comments</div>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
+          <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.htComment||""}</div>
+          <div style={{ textAlign:"center", marginLeft:"4mm", flexShrink:0 }}>
+            <div style={{ fontSize:"7.5pt", marginBottom:"1mm" }}>Signature</div>
+            <div style={{ borderBottom:"1px solid #555", width:"30mm" }}></div>
+          </div>
+        </div>
+      </div>
+      <div style={{ fontSize:"8.5pt", marginBottom:"1.5mm" }}>
+        <span style={{ fontWeight:700 }}>Next Term Starts </span>
+        <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm", marginRight:"6mm" }}>{settings.termStart}</span>
+        <span style={{ fontWeight:700 }}>And Ends </span>
+        <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm" }}>{settings.termEnd}</span>
+      </div>
+      <div style={{ fontSize:"7.5pt", textAlign:"center", marginBottom:12 }}>THIS REPORT IS NOT VALID WITHOUT THE HEADTEACHER'S STAMP AND SIGNATURE</div>
+      <div style={{ textAlign:"center", fontSize:"9pt", fontStyle:"italic", letterSpacing:"3px" }}>EXPLORE THE HEIGHT</div>
     </div>
-    <div style="font-size:8.5pt;margin-bottom:1.5mm;">
-      <span style="font-weight:700;">Next Term Starts </span>
-      <span style="border-bottom:1px solid #555;display:inline-block;min-width:28mm;margin-right:6mm;">${settings.termStart}</span>
-      <span style="font-weight:700;">And Ends </span>
-      <span style="border-bottom:1px solid #555;display:inline-block;min-width:28mm;">${settings.termEnd}</span>
-    </div>
-    <div style="font-size:7.5pt;text-align:center;margin-bottom:14mm;">
-      THIS REPORT IS NOT VALID WITHOUT THE HEADTEACHER'S STAMP AND SIGNATURE
-    </div>
-    <div style="text-align:center;font-size:9pt;font-style:italic;letter-spacing:3px;">EXPLORE THE HEIGHT</div>
-  </div>`;
+  );
 }
 
 function TH(align="center", width="") {
