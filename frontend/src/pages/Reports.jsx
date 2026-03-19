@@ -3,17 +3,18 @@ import { getStudents, getSettings } from "../api";
 import * as XLSX from "xlsx";
 
 export default function Reports() {
-  const [students,   setStudents]   = useState([]);
-  const [settings,   setSettings]   = useState(null);
-  const [cls,        setCls]        = useState("");
-  const [classes,    setClasses]    = useState([]);
-  const [preview,    setPreview]    = useState([]);
-  const [activeTab,  setActiveTab]  = useState("print");
-  const [xlsRows,    setXlsRows]    = useState([]);
-  const [xlsHeaders, setXlsHeaders] = useState([]);
-  const [mapping,    setMapping]    = useState({});
-  const [importMsg,  setImportMsg]  = useState("");
-  const [selectedId, setSelectedId] = useState("");
+  const [students,    setStudents]    = useState([]);
+  const [settings,    setSettings]    = useState(null);
+  const [cls,         setCls]         = useState("");
+  const [classes,     setClasses]     = useState([]);
+  const [preview,     setPreview]     = useState([]);
+  const [previewPage, setPreviewPage] = useState(0);
+  const [activeTab,   setActiveTab]   = useState("print");
+  const [xlsRows,     setXlsRows]     = useState([]);
+  const [xlsHeaders,  setXlsHeaders]  = useState([]);
+  const [mapping,     setMapping]     = useState({});
+  const [importMsg,   setImportMsg]   = useState("");
+  const [selectedId,  setSelectedId]  = useState("");
   const fileRef = useRef();
 
   useEffect(() => {
@@ -24,22 +25,57 @@ export default function Reports() {
     getSettings().then(setSettings);
   }, []);
 
-  const doPrint = (list) => {
-    const old = document.getElementById("sjn-print-root");
-    if (old) old.remove();
-    const container = document.createElement("div");
-    container.id = "sjn-print-root";
-    container.style.cssText = "position:fixed;top:0;left:0;width:100%;z-index:99999;background:#fff;";
-    document.body.appendChild(container);
-    container.innerHTML = list.map(s => buildCardHTML(s, settings)).join("");
-    setTimeout(() => { window.print(); setTimeout(() => container.remove(), 1000); }, 300);
-  };
+const doPrint = (list) => {
+  const old = document.getElementById("sjn-print-root");
+  if (old) old.remove();
 
+  const container = document.createElement("div");
+  container.id = "sjn-print-root";
+  container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#fff;overflow:auto;";
+  document.body.appendChild(container);
+  container.innerHTML = list.map(s => buildCardHTML(s, settings)).join("");
+
+  const images = container.querySelectorAll("img");
+  const imagePromises = Array.from(images).map(img =>
+    new Promise(res => { img.onload = res; img.onerror = res; if (img.complete) res(); })
+  );
+
+  Promise.all(imagePromises).then(() => {
+    setTimeout(() => {
+      window.print();
+
+      // Multiple cleanup strategies — whichever fires first wins
+      let cleaned = false;
+      const cleanup = () => {
+        if (cleaned) return;
+        cleaned = true;
+        container.remove();
+        window.removeEventListener("afterprint", cleanup);
+        clearInterval(pollInterval);
+      };
+
+      // Strategy 1: afterprint event
+      window.addEventListener("afterprint", cleanup);
+
+      // Strategy 2: Poll — if print dialog is gone (document visible), clean up
+      const pollInterval = setInterval(() => {
+        if (!document.hidden) {
+          // Small extra delay to let afterprint fire first if it will
+          setTimeout(cleanup, 300);
+        }
+      }, 500);
+
+      // Strategy 3: Hard fallback — always clean up after 30 seconds max
+      setTimeout(cleanup, 30000);
+    }, 500);
+  });
+};
   const printAll    = () => doPrint(cls ? students.filter(s => s.class === cls) : students);
   const printSingle = () => { if (!selectedId) return alert("Select a student first."); doPrint(students.filter(s => s.id === selectedId)); };
-  const previewClass  = () => setPreview(cls ? students.filter(s => s.class === cls) : students);
-  const previewSingle = () => { if (!selectedId) return alert("Select a student first."); setPreview(students.filter(s => s.id === selectedId)); };
-  const clearPreview  = () => setPreview([]);
+
+  const previewClass  = () => { setPreview(cls ? students.filter(s => s.class === cls) : students); setPreviewPage(0); };
+  const previewSingle = () => { if (!selectedId) return alert("Select a student first."); setPreview(students.filter(s => s.id === selectedId)); setPreviewPage(0); };
+  const clearPreview  = () => { setPreview([]); setPreviewPage(0); };
 
   const handleFile = (e) => {
     const file = e.target.files[0]; if (!file) return;
@@ -84,13 +120,22 @@ export default function Reports() {
 
   const filteredStudents = cls ? students.filter(s => s.class === cls) : students;
 
+  // Preview pagination
+  const PAGE_SIZE   = 10;
+  const totalPages  = Math.ceil(preview.length / PAGE_SIZE);
+  const visibleCards = preview.slice(previewPage * PAGE_SIZE, (previewPage + 1) * PAGE_SIZE);
+
   return (
     <div style={{ padding:28 }}>
       <style>{`
         @media print {
           body > *:not(#sjn-print-root) { display:none !important; }
-          #sjn-print-root { display:block !important; }
-          @page { size:A4 portrait; margin:5mm; }
+          #sjn-print-root { display:block !important; position:static !important; }
+          #sjn-print-root > div {
+            page-break-after: always !important;
+            break-after: page !important;
+          }
+          @page { size: A4 portrait; margin: 5mm; }
         }
       `}</style>
 
@@ -139,17 +184,43 @@ export default function Reports() {
 
           {preview.length > 0 && (
             <div style={uiCard}>
+              {/* Preview header */}
               <div style={{ padding:"14px 20px", borderBottom:"1px solid #d1dbe8", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                <span style={{ fontWeight:700, color:"#1a3a5c", fontSize:15 }}>Preview — {preview.length} card{preview.length!==1?"s":""}</span>
+                <span style={{ fontWeight:700, color:"#1a3a5c", fontSize:15 }}>
+                  Preview — {preview.length} card{preview.length !== 1 ? "s" : ""}
+                </span>
                 <div style={{ display:"flex", gap:10 }}>
-                  <button onClick={() => doPrint(preview)} style={btnPrimary}>🖨️ Print {preview.length} Card{preview.length!==1?"s":""}</button>
+                  <button onClick={() => doPrint(preview)} style={btnPrimary}>🖨️ Print {preview.length} Card{preview.length !== 1 ? "s" : ""}</button>
                   <button onClick={clearPreview} style={btnOutline}>✕ Close</button>
                 </div>
               </div>
+
+              {/* Pagination controls */}
+              {totalPages > 1 && (
+                <div style={{ display:"flex", gap:8, alignItems:"center", padding:"10px 20px", borderBottom:"1px solid #d1dbe8", background:"#f8fafd" }}>
+                  <button
+                    onClick={() => setPreviewPage(p => Math.max(0, p - 1))}
+                    disabled={previewPage === 0}
+                    style={{ ...btnOutline, opacity: previewPage === 0 ? 0.4 : 1 }}
+                  >← Prev</button>
+                  <span style={{ fontSize:13, color:"#6b7e96" }}>
+                    Page {previewPage + 1} of {totalPages} · showing {visibleCards.length} of {preview.length} students
+                  </span>
+                  <button
+                    onClick={() => setPreviewPage(p => Math.min(totalPages - 1, p + 1))}
+                    disabled={previewPage === totalPages - 1}
+                    style={{ ...btnOutline, opacity: previewPage === totalPages - 1 ? 0.4 : 1 }}
+                  >Next →</button>
+                </div>
+              )}
+
+              {/* Cards */}
               <div style={{ padding:24, background:"#dde3ea" }}>
-                {preview.map(s => (
+                {visibleCards.map(s => (
                   <div key={s.id} style={{ marginBottom:40 }}>
-                    <div style={{ fontSize:11, fontWeight:700, color:"#6b7e96", marginBottom:8, textTransform:"uppercase", letterSpacing:"0.5px" }}>{s.name} — {s.class}</div>
+                    <div style={{ fontSize:11, fontWeight:700, color:"#6b7e96", marginBottom:8, textTransform:"uppercase", letterSpacing:"0.5px" }}>
+                      {s.name} — {s.class}
+                    </div>
                     <div style={{ transform:"scale(0.80)", transformOrigin:"top left", width:"125%", boxShadow:"0 4px 24px rgba(0,0,0,0.2)" }}>
                       <ReportCard s={s} settings={settings} />
                     </div>
@@ -415,8 +486,8 @@ function ReportCard({ s, settings }) {
             <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
             <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
             <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
-            <th style={TH("center","30mm")}></th>
-            <th style={TH("center","12mm")}></th>
+            <th style={TH("center")}></th>
+            <th style={TH("center")}></th>
           </tr>
         </thead>
         <tbody>
@@ -509,7 +580,7 @@ function ReportCard({ s, settings }) {
         <span style={{ fontWeight:700 }}>And Ends </span>
         <span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm" }}>{settings.termEnd}</span>
       </div>
-      <div style={{ fontSize:"7.5pt", textAlign:"center", marginBottom:"12mm" }}>
+      <div style={{ fontSize:"7.5pt", textAlign:"center", marginBottom:12 }}>
         THIS REPORT IS NOT VALID WITHOUT THE HEADTEACHER'S STAMP AND SIGNATURE
       </div>
       <div style={{ textAlign:"center", fontSize:"9pt", fontStyle:"italic", letterSpacing:"3px" }}>EXPLORE THE HEIGHT</div>
@@ -570,7 +641,7 @@ function buildCardHTML(s, settings) {
     : `<div style="width:20mm;height:24mm;border:${border};background:#fff;"></div>`;
 
   return `
-  <div style="width:200mm;background:#f9d6dc;font-family:Arial,sans-serif;padding:8mm 10mm;box-sizing:border-box;page-break-after:always;">
+  <div style="width:200mm;background:#f9d6dc;font-family:Arial,sans-serif;padding:8mm 10mm;box-sizing:border-box;page-break-after:always;break-after:page;">
     <div style="text-align:center;margin-bottom:3mm;">
       <div style="font-size:22pt;font-weight:900;">STANDARD JUNIOR NTUNGAMO</div>
       <div style="font-size:8pt;">RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>

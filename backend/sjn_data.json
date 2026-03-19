@@ -1904,125 +1904,6 @@
         "outOf": 75
       }
     },
-    "stu_17": {
-      "id": "stu_17",
-      "name": "Isingoma Paul",
-      "class": "P.7B",
-      "sex": "M",
-      "house": "Nile",
-      "marks": {
-        "English Language": {
-          "botMk": 52,
-          "mtMk": 44,
-          "eotMk": 51,
-          "botGrade": "D4",
-          "botAgg": 4,
-          "mtGrade": "D4",
-          "mtAgg": 4,
-          "eotGrade": "D4",
-          "eotAgg": 4
-        },
-        "Mathematics": {
-          "botMk": 51,
-          "mtMk": 51,
-          "eotMk": 81,
-          "botGrade": "D4",
-          "botAgg": 4,
-          "mtGrade": "D4",
-          "mtAgg": 4,
-          "eotGrade": "D2",
-          "eotAgg": 2
-        },
-        "Science": {
-          "botMk": 40,
-          "mtMk": 71,
-          "eotMk": 76,
-          "botGrade": "D4",
-          "botAgg": 4,
-          "mtGrade": "D2",
-          "mtAgg": 2,
-          "eotGrade": "D2",
-          "eotAgg": 2
-        },
-        "Social Studies": {
-          "botMk": 94,
-          "mtMk": 43,
-          "eotMk": 82,
-          "botGrade": "D1",
-          "botAgg": 1,
-          "mtGrade": "D4",
-          "mtAgg": 4,
-          "eotGrade": "D2",
-          "eotAgg": 2
-        },
-        "Religious Education": {
-          "botMk": 70,
-          "mtMk": 62,
-          "eotMk": 42,
-          "botGrade": "D2",
-          "botAgg": 2,
-          "mtGrade": "D3",
-          "mtAgg": 3,
-          "eotGrade": "D4",
-          "eotAgg": 4
-        },
-        "Kiswahili": {
-          "botMk": 81,
-          "mtMk": 75,
-          "eotMk": 84,
-          "botGrade": "D2",
-          "botAgg": 2,
-          "mtGrade": "D2",
-          "mtAgg": 2,
-          "eotGrade": "D2",
-          "eotAgg": 2
-        },
-        "Music, Dance & Drama": {
-          "botMk": 65,
-          "mtMk": 84,
-          "eotMk": 64,
-          "botGrade": "D3",
-          "botAgg": 3,
-          "mtGrade": "D2",
-          "mtAgg": 2,
-          "eotGrade": "D3",
-          "eotAgg": 3
-        },
-        "Physical Education": {
-          "botMk": 70,
-          "mtMk": 90,
-          "eotMk": 86,
-          "botGrade": "D2",
-          "botAgg": 2,
-          "mtGrade": "D1",
-          "mtAgg": 1,
-          "eotGrade": "D1",
-          "eotAgg": 1
-        },
-        "Luganda": {
-          "botMk": 85,
-          "mtMk": 47,
-          "eotMk": 40,
-          "botGrade": "D1",
-          "botAgg": 1,
-          "mtGrade": "D4",
-          "mtAgg": 4,
-          "eotGrade": "D4",
-          "eotAgg": 4
-        }
-      },
-      "ctComment": "This pupil has worked hard this term.",
-      "htComment": "Approved. Keep it up!",
-      "ctInitials": "O.M",
-      "conduct": {
-        "punctuality": "GOOD",
-        "discipline": "GOOD",
-        "neatness": "GOOD",
-        "cooperation": "GOOD",
-        "attended": 72,
-        "outOf": 75
-      }
-    },
     "stu_18": {
       "id": "stu_18",
       "name": "Kabayiza Ritah",
@@ -3602,6 +3483,11 @@
           "mtAgg": 2,
           "eotGrade": "D1",
           "eotAgg": 1
+        },
+        "Mathematics": {
+          "botMk": "89",
+          "botGrade": "D1",
+          "botAgg": 1
         }
       },
       "ctComment": "Worked Hard",
