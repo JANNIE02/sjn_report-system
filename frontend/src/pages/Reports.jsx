@@ -5,9 +5,11 @@ import * as XLSX from "xlsx";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
-const PRE_PRIMARY_CLASSES = ["BABY", "MIDDLE", "TOP"];
-const isPrePrimary = (cls) => PRE_PRIMARY_CLASSES.some(p => (cls||"").toUpperCase().includes(p));
-
+const PRE_PRIMARY_CLASSES = ["PRE PRIMARY"];
+const isPrePrimary = (cls) => 
+  PRE_PRIMARY_CLASSES.some(p => 
+    (cls||"").toUpperCase().replace(/[-_]/g, " ").trim() === p
+  );
 export default function Reports() {
   const [students,    setStudents]    = useState([]);
   const [settings,    setSettings]    = useState(null);
