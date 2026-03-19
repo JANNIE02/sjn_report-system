@@ -1,4 +1,6 @@
-const BASE = "http://localhost:4000/api";
+const BASE = import.meta.env.VITE_API_URL
+  ? `${import.meta.env.VITE_API_URL}/api`
+  : "http://localhost:4000/api";
 
 const json = (r) => r.json();
 

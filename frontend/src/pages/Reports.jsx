@@ -101,7 +101,7 @@ const doPrint = (list) => {
 
   const confirmImport = async () => {
     if (!mapping.name) return alert("Map the Name column first.");
-    const BASE = "http://localhost:4000/api"; let added = 0;
+    const BASE = `${import.meta.env.VITE_API_URL || "http://localhost:4000"}/api`; let added = 0;
     for (const row of xlsRows) {
       const name  = (row[mapping.name]  || "").toString().trim();
       const klass = (row[mapping.class] || "").toString().trim();
@@ -112,7 +112,7 @@ const doPrint = (list) => {
       added++;
     }
     setImportMsg(`✅ Imported ${added} students!`); setXlsRows([]); setXlsHeaders([]);
-    const fresh = await fetch(`http://localhost:4000/api/students`).then(r => r.json());
+    const fresh = await fetch(`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";/api/students`).then(r => r.json());
     setStudents(fresh); setClasses([...new Set(fresh.map(s => s.class).filter(Boolean))].sort());
   };
 
@@ -311,11 +311,11 @@ function MarksImport() {
   const [msg,      setMsg]      = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:4000/api/students").then(r=>r.json()).then(d => {
+    fetch(`${BASE}/students`).then(r=>r.json()).then(d => {
       setStudents(d);
       setClasses([...new Set(d.map(s=>s.class).filter(Boolean))].sort());
     });
-    fetch("http://localhost:4000/api/subjects").then(r=>r.json()).then(setSubjects);
+    fetch(`${BASE}/subjects`).then(r=>r.json()).then(setSubjects);
   }, []);
 
   const filtered = cls ? students.filter(s => s.class === cls) : students;
@@ -345,7 +345,7 @@ function MarksImport() {
   const saveAll = async () => {
     setSaving(true); setMsg("");
     for (const s of filtered) {
-      await fetch(`http://localhost:4000/api/students/${s.id}`, {
+      await fetch(`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";/api/students/${s.id}`, {
         method:"PUT",
         headers:{"Content-Type":"application/json"},
         body: JSON.stringify({ marks: marks[s.id] || {} })
@@ -450,7 +450,7 @@ function ReportCard({ s, settings }) {
         <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
           <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
           {s.photoUrl
-            ? <img src={`http://localhost:4000${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
+            ? <img src={`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
             : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>
           }
         </div>
@@ -637,7 +637,7 @@ function buildCardHTML(s, settings) {
     .map(([g,r]) => `<td style="border:${border};padding:1mm 2mm;text-align:center;font-size:7pt;background:#fff;"><div style="font-weight:700;">${g}</div><div>${r}</div></td>`).join("");
 
   const photoHTML = s.photoUrl
-    ? `<img src="http://localhost:4000${s.photoUrl}" style="width:20mm;height:24mm;object-fit:cover;border:${border};" />`
+    ? `<img src="const API = import.meta.env.VITE_API_URL || "http://localhost:4000";${s.photoUrl}" style="width:20mm;height:24mm;object-fit:cover;border:${border};" />`
     : `<div style="width:20mm;height:24mm;border:${border};background:#fff;"></div>`;
 
   return `

@@ -10,7 +10,7 @@ function Avatar({ student }) {
   if (student.photoUrl) {
     return (
       <img
-        src={`http://localhost:4000${student.photoUrl}`}
+        src={`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";${student.photoUrl}`}
         alt={student.name}
         style={{ width: 40, height: 48, objectFit: "cover", borderRadius: 6, border: "1.5px solid #d1dbe8", display: "block" }}
       />
@@ -254,7 +254,7 @@ export default function Students() {
 
   useEffect(() => { load(); }, [search, cls]);
   useEffect(() => {
-    fetch("http://localhost:4000/api/subjects").then(r => r.json()).then(setSubjects);
+    fetch(`${BASE}/subjects`).then(r => r.json()).then(setSubjects);
   }, []);
 
   const del = async (id, name) => {
