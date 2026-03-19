@@ -33,44 +33,57 @@ export default function Reports() {
     getSettings().then(setSettings);
   }, []);
 
-  const doPrint = (list) => {
-    const old = document.getElementById("sjn-print-root");
-    if (old) old.remove();
+const doPrint = (list) => {
+  const old = document.getElementById("sjn-print-root");
+  if (old) old.remove();
 
-    const container = document.createElement("div");
-    container.id = "sjn-print-root";
-    container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#fff;overflow:auto;";
-    document.body.appendChild(container);
+  const container = document.createElement("div");
+  container.id = "sjn-print-root";
+  container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#fff;overflow:auto;";
+  document.body.appendChild(container);
 
-    // Use React to render — preview and print are now IDENTICAL
-    const root = ReactDOM.createRoot(container);
-    root.render(
-      <div>
-        {list.map(s => (
-          <div key={s.id} style={{ pageBreakAfter:"always", breakAfter:"page" }}>
-            {isPrePrimary(s.class)
-              ? <PrePrimaryCard s={s} settings={settings} />
-              : <ReportCard s={s} settings={settings} />
-            }
-          </div>
-        ))}
-      </div>
-    );
+  const root = ReactDOM.createRoot(container);
+  root.render(
+    <div>
+      {list.map(s => (
+        <div key={s.id} style={{ pageBreakAfter:"always", breakAfter:"page" }}>
+          {isPrePrimary(s.class)
+            ? <PrePrimaryCard s={s} settings={settings} />
+            : <ReportCard s={s} settings={settings} />
+          }
+        </div>
+      ))}
+    </div>
+  );
 
-    setTimeout(() => {
-      window.print();
-      let cleaned = false;
-      const cleanup = () => {
-        if (cleaned) return;
-        cleaned = true;
-        root.unmount();
-        container.remove();
-        window.removeEventListener("afterprint", cleanup);
-      };
-      window.addEventListener("afterprint", cleanup);
-      setTimeout(cleanup, 30000);
-    }, 800);
-  };
+  setTimeout(() => {
+    window.print();
+
+    let cleaned = false;
+    const cleanup = () => {
+      if (cleaned) return;
+      cleaned = true;
+      window.removeEventListener("afterprint", cleanup);
+      clearInterval(pollInterval);
+      root.unmount();
+      container.remove();
+    };
+
+    // Strategy 1: afterprint fires when print dialog closes
+    window.addEventListener("afterprint", cleanup);
+
+    // Strategy 2: poll every 500ms — if page is visible, clean up
+    const pollInterval = setInterval(() => {
+      if (!document.hidden) {
+        setTimeout(cleanup, 400);
+      }
+    }, 500);
+
+    // Strategy 3: hard fallback after 60 seconds
+    setTimeout(cleanup, 60000);
+
+  }, 800);
+};
 
   const printAll    = () => doPrint(cls ? students.filter(s => s.class === cls) : students);
   const printSingle = () => { if (!selectedId) return alert("Select a student first."); doPrint(students.filter(s => s.id === selectedId)); };
