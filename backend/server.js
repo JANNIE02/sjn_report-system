@@ -20,13 +20,8 @@ app.use("/photos", express.static(PHOTOS_DIR));
 
 // Helpers
 async function getSettings() {
-  const KEYS = ["schoolName","address","tel","year","term","motto","termStart","termEnd","subjects"];
-  const out = {};
-  for (const k of KEYS) {
-    const v = await db.getSetting(k);
-    if (v !== null) out[k] = v;
-  }
-  return out;
+  const data = await db.getSetting("settings");
+  return data || {};
 }
 
 function reassignPositions(students) {
@@ -122,17 +117,19 @@ app.get("/api/stats", async (req, res) => {
 });
 
 // SETTINGS
-app.get("/api/settings", async (req, res) => res.json(await getSettings()));
-app.put("/api/settings",  async (req, res) => {
-  for (const [k, v] of Object.entries(req.body)) {
-    await db.setSetting(k, v);
-  }
+app.get("/api/settings", async (req, res) => {
+  res.json(await getSettings());
+});
+
+app.put("/api/settings", async (req, res) => {
+  await db.setSetting("settings", req.body);
   res.json(await getSettings());
 });
 
 // SUBJECTS
 app.get("/api/subjects", async (req, res) => {
-  res.json(await db.getSetting("subjects") || []);
+  const settings = await getSettings();
+  res.json(settings.subjects || []);
 });
 
 // Catch-all
