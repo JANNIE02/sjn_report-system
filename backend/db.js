@@ -1,77 +1,115 @@
-/**
- * db.js  –  JSON file persistence layer for SJN Report Generator
- *
- * No Python, no compilation, no extra tools needed.
- * All data is saved to ./sjn_data.json next to server.js.
- * This file IS your database — back it up like any important file.
- */
+const { createClient } = require("@supabase/supabase-js");
 
-const fs   = require("fs");
-const path = require("path");
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_KEY
+);
 
-const DB_PATH = path.join(__dirname, "sjn_data.json");
-
-// ── Load or create database ────────────────────────────────
-function load() {
-  if (!fs.existsSync(DB_PATH)) {
-    return { students: {}, settings: {} };
-  }
-  try {
-    return JSON.parse(fs.readFileSync(DB_PATH, "utf8"));
-  } catch {
-    console.error("⚠️  Could not read database file. Starting fresh.");
-    return { students: {}, settings: {} };
-  }
-}
-
-function save(data) {
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2), "utf8");
-}
-
-// ── Students ───────────────────────────────────────────────
 module.exports = {
-  getAllStudents() {
-    return Object.values(load().students || {});
+
+  // ── Students ──────────────────────────────────────────
+  async getAllStudents() {
+    const { data, error } = await supabase
+      .from("students")
+      .select("*");
+    if (error) { console.error(error); return []; }
+    return data.map(parseStudent);
   },
 
-  getStudentById(id) {
-    return load().students[id] || null;
+  async getStudentById(id) {
+    const { data, error } = await supabase
+      .from("students")
+      .select("*")
+      .eq("id", id)
+      .single();
+    if (error) return null;
+    return parseStudent(data);
   },
 
-  insertStudent(s) {
-    const data = load();
-    data.students[s.id] = s;
-    save(data);
+  async insertStudent(s) {
+    const { error } = await supabase
+      .from("students")
+      .insert(serializeStudent(s));
+    if (error) console.error(error);
   },
 
-  updateStudent(s) {
-    const data = load();
-    if (!data.students[s.id]) return;
-    data.students[s.id] = { ...data.students[s.id], ...s };
-    save(data);
+  async updateStudent(s) {
+    const { error } = await supabase
+      .from("students")
+      .update(serializeStudent(s))
+      .eq("id", s.id);
+    if (error) console.error(error);
   },
 
-  deleteStudent(id) {
-    const data = load();
-    delete data.students[id];
-    save(data);
+  async deleteStudent(id) {
+    const { error } = await supabase
+      .from("students")
+      .delete()
+      .eq("id", id);
+    if (error) console.error(error);
   },
 
-  // ── Settings ─────────────────────────────────────────────
-  getSetting(key) {
-    return load().settings[key] ?? null;
+  // ── Settings ──────────────────────────────────────────
+  async getSetting(key) {
+    const { data, error } = await supabase
+      .from("settings")
+      .select("value")
+      .eq("key", key)
+      .single();
+    if (error) return null;
+    return data.value;
   },
 
-  setSetting(key, value) {
-    const data = load();
-    data.settings[key] = value;
-    save(data);
+  async setSetting(key, value) {
+    const { error } = await supabase
+      .from("settings")
+      .upsert({ key, value }, { onConflict: "key" });
+    if (error) console.error(error);
   },
 
-  // ── Bulk replace (used by restore.js) ────────────────────
-  replaceAll(students, settings) {
-    const studentsMap = {};
-    students.forEach(s => { studentsMap[s.id] = s; });
-    save({ students: studentsMap, settings });
+  // ── Bulk replace (restore) ────────────────────────────
+  async replaceAll(students, settings) {
+    await supabase.from("students").delete().neq("id", "");
+    for (const s of students) {
+      await supabase.from("students").insert(serializeStudent(s));
+    }
+    for (const [k, v] of Object.entries(settings)) {
+      await supabase.from("settings").upsert({ key: k, value: v }, { onConflict: "key" });
+    }
   },
 };
+
+function parseStudent(row) {
+  if (!row) return null;
+  return {
+    id:         row.id,
+    name:       row.name,
+    class:      row.class,
+    sex:        row.sex,
+    house:      row.house,
+    studentId:  row.student_id,
+    photoUrl:   row.photo_url,
+    marks:      row.marks   || {},
+    ctComment:  row.ct_comment  || "",
+    htComment:  row.ht_comment  || "",
+    ctInitials: row.ct_initials || "",
+    conduct:    row.conduct || {},
+  };
+}
+
+function serializeStudent(s) {
+  return {
+    id:          s.id,
+    name:        s.name,
+    class:       s.class,
+    sex:         s.sex,
+    house:       s.house,
+    student_id:  s.studentId  || "",
+    photo_url:   s.photoUrl   || "",
+    marks:       s.marks      || {},
+    ct_comment:  s.ctComment  || "",
+    ht_comment:  s.htComment  || "",
+    ct_initials: s.ctInitials || "",
+    conduct:     s.conduct    || {},
+  };
+}

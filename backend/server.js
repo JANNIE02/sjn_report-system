@@ -1,7 +1,3 @@
-/**
- * server.js  –  SJN Report Generator Backend (JSON + photo upload edition)
- */
-
 const express  = require("express");
 const cors     = require("cors");
 const path     = require("path");
@@ -17,16 +13,19 @@ app.use(express.json({ limit: "10mb" }));
 const DIST = path.join(__dirname, "..", "frontend", "dist");
 app.use(express.static(DIST));
 
-// Serve photos
+// Serve photos (local fallback)
 const PHOTOS_DIR = path.join(__dirname, "photos");
 if (!fs.existsSync(PHOTOS_DIR)) fs.mkdirSync(PHOTOS_DIR);
 app.use("/photos", express.static(PHOTOS_DIR));
 
 // Helpers
-function getSettings() {
+async function getSettings() {
   const KEYS = ["schoolName","address","tel","year","term","motto","termStart","termEnd","subjects"];
   const out = {};
-  KEYS.forEach(k => { const v = db.getSetting(k); if (v !== null) out[k] = v; });
+  for (const k of KEYS) {
+    const v = await db.getSetting(k);
+    if (v !== null) out[k] = v;
+  }
   return out;
 }
 
@@ -42,8 +41,8 @@ function reassignPositions(students) {
   });
 }
 
-function loadAndCalc() {
-  const raw = db.getAllStudents();
+async function loadAndCalc() {
+  const raw = await db.getAllStudents();
   const calculated = raw.map(s => calcStudent(s));
   reassignPositions(calculated);
   return calculated;
@@ -60,38 +59,38 @@ function savePhoto(id, base64String) {
 }
 
 // STUDENTS
-app.get("/api/students", (req, res) => {
+app.get("/api/students", async (req, res) => {
   const { class: cls, division, search } = req.query;
-  let result = loadAndCalc();
+  let result = await loadAndCalc();
   if (cls)      result = result.filter(s => s.class === cls);
   if (division) result = result.filter(s => s._calc?.division === division);
   if (search)   result = result.filter(s => s.name.toLowerCase().includes(search.toLowerCase()));
   res.json(result);
 });
 
-app.get("/api/students/:id", (req, res) => {
-  const raw = db.getStudentById(req.params.id);
+app.get("/api/students/:id", async (req, res) => {
+  const raw = await db.getStudentById(req.params.id);
   if (!raw) return res.status(404).json({ error: "Not found" });
-  const all = loadAndCalc();
+  const all = await loadAndCalc();
   res.json(all.find(x => x.id === req.params.id) || calcStudent(raw));
 });
 
-app.post("/api/students", (req, res) => {
+app.post("/api/students", async (req, res) => {
   const id = "stu_" + Date.now();
   let photoUrl = "";
   if (req.body.photoBase64) {
     photoUrl = savePhoto(id, req.body.photoBase64);
   }
   const { photoBase64, ...studentData } = req.body;
-  const s = calcStudent({ ...studentData, id, photoUrl, studentId: studentData.studentId || "" });
+  const s = calcStudent({ ...studentData, id, photoUrl });
   const { _calc, ...toStore } = s;
-  db.insertStudent(toStore);
-  const all = loadAndCalc();
+  await db.insertStudent(toStore);
+  const all = await loadAndCalc();
   res.status(201).json(all.find(x => x.id === id) || s);
 });
 
-app.put("/api/students/:id", (req, res) => {
-  const existing = db.getStudentById(req.params.id);
+app.put("/api/students/:id", async (req, res) => {
+  const existing = await db.getStudentById(req.params.id);
   if (!existing) return res.status(404).json({ error: "Not found" });
   let photoUrl = existing.photoUrl || "";
   if (req.body.photoBase64) {
@@ -100,24 +99,19 @@ app.put("/api/students/:id", (req, res) => {
   const { photoBase64, ...updates } = req.body;
   const merged = calcStudent({ ...existing, ...updates, id: req.params.id, photoUrl });
   const { _calc, ...toStore } = merged;
-  db.updateStudent(toStore);
-  const all = loadAndCalc();
+  await db.updateStudent(toStore);
+  const all = await loadAndCalc();
   res.json(all.find(x => x.id === req.params.id) || merged);
 });
 
-app.delete("/api/students/:id", (req, res) => {
-  const student = db.getStudentById(req.params.id);
-  if (student?.photoUrl) {
-    const photoPath = path.join(__dirname, student.photoUrl.replace("/photos/", "photos/"));
-    if (fs.existsSync(photoPath)) fs.unlinkSync(photoPath);
-  }
-  db.deleteStudent(req.params.id);
+app.delete("/api/students/:id", async (req, res) => {
+  await db.deleteStudent(req.params.id);
   res.json({ success: true });
 });
 
 // STATS
-app.get("/api/stats", (req, res) => {
-  const students  = loadAndCalc();
+app.get("/api/stats", async (req, res) => {
+  const students  = await loadAndCalc();
   const classes   = [...new Set(students.map(s => s.class))].sort();
   const divCounts = {};
   students.forEach(s => {
@@ -128,14 +122,18 @@ app.get("/api/stats", (req, res) => {
 });
 
 // SETTINGS
-app.get("/api/settings", (req, res) => res.json(getSettings()));
-app.put("/api/settings",  (req, res) => {
-  Object.entries(req.body).forEach(([k, v]) => db.setSetting(k, v));
-  res.json(getSettings());
+app.get("/api/settings", async (req, res) => res.json(await getSettings()));
+app.put("/api/settings",  async (req, res) => {
+  for (const [k, v] of Object.entries(req.body)) {
+    await db.setSetting(k, v);
+  }
+  res.json(await getSettings());
 });
 
 // SUBJECTS
-app.get("/api/subjects", (req, res) => res.json(db.getSetting("subjects") || []));
+app.get("/api/subjects", async (req, res) => {
+  res.json(await db.getSetting("subjects") || []);
+});
 
 // Catch-all
 app.get("*", (req, res) => {
@@ -143,14 +141,11 @@ app.get("*", (req, res) => {
   if (fs.existsSync(index)) {
     res.sendFile(index);
   } else {
-    res.status(503).send("Frontend not built yet. Run: cd frontend && npm run build");
+    res.status(503).send("Frontend not built yet.");
   }
 });
 
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
-  console.log(`✅  SJN Backend running → http://localhost:${PORT}`);
-  console.log(`📁  Database: ${path.join(__dirname, "sjn_data.json")}`);
-  console.log(`🖼️   Photos:   ${PHOTOS_DIR}`);
-  console.log(`🌐  Open your browser at http://localhost:${PORT}`);
+  console.log(`✅  SJN running → http://localhost:${PORT}`);
 });

@@ -1,8 +1,3 @@
-/**
- * seed.js  –  One-time seed: writes default settings + sample students.
- * Run with:   node seed.js
- */
-
 const db = require("./db");
 
 const DEFAULT_SETTINGS = {
@@ -21,31 +16,19 @@ const DEFAULT_SETTINGS = {
   ]
 };
 
-// Seed settings
-const existingSettings = db.getSetting("schoolName");
-if (!existingSettings) {
-  console.log("🌱  Seeding default settings…");
-  Object.entries(DEFAULT_SETTINGS).forEach(([k, v]) => db.setSetting(k, v));
-  console.log("✅  Settings saved.");
-} else {
-  console.log("ℹ️   Settings already exist – skipping.");
-}
-
-// Seed students only if none exist
-const existing = db.getAllStudents();
-if (existing.length > 0) {
-  console.log(`ℹ️   ${existing.length} students already in database – skipping.`);
+async function seed() {
+  const existing = await db.getSetting("schoolName");
+  if (!existing) {
+    console.log("🌱 Seeding settings...");
+    for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
+      await db.setSetting(k, v);
+    }
+    console.log("✅ Settings saved.");
+  } else {
+    console.log("ℹ️  Settings already exist.");
+  }
+  console.log("🎉 Done!");
   process.exit(0);
 }
 
-const { students } = require("./data");
-console.log(`🌱  Seeding ${students.length} sample students…`);
-
-// Insert one by one (no transactions needed - pure JSON)
-students.forEach(s => {
-  const { _calc, ...rest } = s;
-  db.insertStudent(rest);
-});
-
-console.log(`✅  ${students.length} students inserted.`);
-console.log("🎉  Database ready at ./sjn_data.json");
+seed();
