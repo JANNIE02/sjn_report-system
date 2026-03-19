@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from "react";
 import { getStudents, getSettings } from "../api";
 import * as XLSX from "xlsx";
 
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
 export default function Reports() {
   const [students,    setStudents]    = useState([]);
   const [settings,    setSettings]    = useState(null);
@@ -25,51 +27,47 @@ export default function Reports() {
     getSettings().then(setSettings);
   }, []);
 
-const doPrint = (list) => {
-  const old = document.getElementById("sjn-print-root");
-  if (old) old.remove();
+  const doPrint = (list) => {
+    const old = document.getElementById("sjn-print-root");
+    if (old) old.remove();
 
-  const container = document.createElement("div");
-  container.id = "sjn-print-root";
-  container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#fff;overflow:auto;";
-  document.body.appendChild(container);
-  container.innerHTML = list.map(s => buildCardHTML(s, settings)).join("");
+    const container = document.createElement("div");
+    container.id = "sjn-print-root";
+    container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#fff;overflow:auto;";
+    document.body.appendChild(container);
+    container.innerHTML = list.map(s => buildCardHTML(s, settings)).join("");
 
-  const images = container.querySelectorAll("img");
-  const imagePromises = Array.from(images).map(img =>
-    new Promise(res => { img.onload = res; img.onerror = res; if (img.complete) res(); })
-  );
+    const images = container.querySelectorAll("img");
+    const imagePromises = Array.from(images).map(img =>
+      new Promise(res => { img.onload = res; img.onerror = res; if (img.complete) res(); })
+    );
 
-  Promise.all(imagePromises).then(() => {
-    setTimeout(() => {
-      window.print();
+    Promise.all(imagePromises).then(() => {
+      setTimeout(() => {
+        window.print();
 
-      // Multiple cleanup strategies — whichever fires first wins
-      let cleaned = false;
-      const cleanup = () => {
-        if (cleaned) return;
-        cleaned = true;
-        container.remove();
-        window.removeEventListener("afterprint", cleanup);
-        clearInterval(pollInterval);
-      };
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          container.remove();
+          window.removeEventListener("afterprint", cleanup);
+          clearInterval(pollInterval);
+        };
 
-      // Strategy 1: afterprint event
-      window.addEventListener("afterprint", cleanup);
+        window.addEventListener("afterprint", cleanup);
 
-      // Strategy 2: Poll — if print dialog is gone (document visible), clean up
-      const pollInterval = setInterval(() => {
-        if (!document.hidden) {
-          // Small extra delay to let afterprint fire first if it will
-          setTimeout(cleanup, 300);
-        }
+        const pollInterval = setInterval(() => {
+          if (!document.hidden) {
+            setTimeout(cleanup, 300);
+          }
+        }, 500);
+
+        setTimeout(cleanup, 30000);
       }, 500);
+    });
+  };
 
-      // Strategy 3: Hard fallback — always clean up after 30 seconds max
-      setTimeout(cleanup, 30000);
-    }, 500);
-  });
-};
   const printAll    = () => doPrint(cls ? students.filter(s => s.class === cls) : students);
   const printSingle = () => { if (!selectedId) return alert("Select a student first."); doPrint(students.filter(s => s.id === selectedId)); };
 
@@ -101,18 +99,18 @@ const doPrint = (list) => {
 
   const confirmImport = async () => {
     if (!mapping.name) return alert("Map the Name column first.");
-    const BASE = `${import.meta.env.VITE_API_URL || "http://localhost:4000"}/api`; let added = 0;
+    let added = 0;
     for (const row of xlsRows) {
       const name  = (row[mapping.name]  || "").toString().trim();
       const klass = (row[mapping.class] || "").toString().trim();
       const sex   = (row[mapping.sex]   || "M").toString().trim();
       const house = (row[mapping.house] || "").toString().trim();
       if (!name) continue;
-      await fetch(`${BASE}/students`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ name, class:klass, sex, house, marks:{}, ctComment:"", htComment:"", ctInitials:"", conduct:{} }) });
+      await fetch(`${BASE}/api/students`, { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ name, class:klass, sex, house, marks:{}, ctComment:"", htComment:"", ctInitials:"", conduct:{} }) });
       added++;
     }
     setImportMsg(`✅ Imported ${added} students!`); setXlsRows([]); setXlsHeaders([]);
-    const fresh = await fetch(`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";/api/students`).then(r => r.json());
+    const fresh = await fetch(`${BASE}/api/students`).then(r => r.json());
     setStudents(fresh); setClasses([...new Set(fresh.map(s => s.class).filter(Boolean))].sort());
   };
 
@@ -120,7 +118,6 @@ const doPrint = (list) => {
 
   const filteredStudents = cls ? students.filter(s => s.class === cls) : students;
 
-  // Preview pagination
   const PAGE_SIZE   = 10;
   const totalPages  = Math.ceil(preview.length / PAGE_SIZE);
   const visibleCards = preview.slice(previewPage * PAGE_SIZE, (previewPage + 1) * PAGE_SIZE);
@@ -184,7 +181,6 @@ const doPrint = (list) => {
 
           {preview.length > 0 && (
             <div style={uiCard}>
-              {/* Preview header */}
               <div style={{ padding:"14px 20px", borderBottom:"1px solid #d1dbe8", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
                 <span style={{ fontWeight:700, color:"#1a3a5c", fontSize:15 }}>
                   Preview — {preview.length} card{preview.length !== 1 ? "s" : ""}
@@ -195,7 +191,6 @@ const doPrint = (list) => {
                 </div>
               </div>
 
-              {/* Pagination controls */}
               {totalPages > 1 && (
                 <div style={{ display:"flex", gap:8, alignItems:"center", padding:"10px 20px", borderBottom:"1px solid #d1dbe8", background:"#f8fafd" }}>
                   <button
@@ -214,7 +209,6 @@ const doPrint = (list) => {
                 </div>
               )}
 
-              {/* Cards */}
               <div style={{ padding:24, background:"#dde3ea" }}>
                 {visibleCards.map(s => (
                   <div key={s.id} style={{ marginBottom:40 }}>
@@ -310,12 +304,14 @@ function MarksImport() {
   const [saving,   setSaving]   = useState(false);
   const [msg,      setMsg]      = useState("");
 
+  const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
   useEffect(() => {
-    fetch(`${BASE}/students`).then(r=>r.json()).then(d => {
+    fetch(`${BASE}/api/students`).then(r=>r.json()).then(d => {
       setStudents(d);
       setClasses([...new Set(d.map(s=>s.class).filter(Boolean))].sort());
     });
-    fetch(`${BASE}/subjects`).then(r=>r.json()).then(setSubjects);
+    fetch(`${BASE}/api/subjects`).then(r=>r.json()).then(setSubjects);
   }, []);
 
   const filtered = cls ? students.filter(s => s.class === cls) : students;
@@ -345,7 +341,7 @@ function MarksImport() {
   const saveAll = async () => {
     setSaving(true); setMsg("");
     for (const s of filtered) {
-      await fetch(`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";/api/students/${s.id}`, {
+      await fetch(`${BASE}/api/students/${s.id}`, {
         method:"PUT",
         headers:{"Content-Type":"application/json"},
         body: JSON.stringify({ marks: marks[s.id] || {} })
@@ -450,7 +446,7 @@ function ReportCard({ s, settings }) {
         <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
           <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
           {s.photoUrl
-            ? <img src={`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
+            ? <img src={`${BASE}${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
             : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>
           }
         </div>
@@ -590,6 +586,7 @@ function ReportCard({ s, settings }) {
 
 // ── HTML STRING VERSION for printing ──────────────────────
 function buildCardHTML(s, settings) {
+  const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
   const subjects = settings.subjects || [];
   const marks    = s.marks || {};
   const rows     = subjects.map(subj => ({ subj, ...(marks[subj]||{}) })).filter(r => r.botMk||r.mtMk||r.eotMk);
@@ -637,7 +634,7 @@ function buildCardHTML(s, settings) {
     .map(([g,r]) => `<td style="border:${border};padding:1mm 2mm;text-align:center;font-size:7pt;background:#fff;"><div style="font-weight:700;">${g}</div><div>${r}</div></td>`).join("");
 
   const photoHTML = s.photoUrl
-    ? `<img src="const API = import.meta.env.VITE_API_URL || "http://localhost:4000";${s.photoUrl}" style="width:20mm;height:24mm;object-fit:cover;border:${border};" />`
+    ? `<img src="${BASE}${s.photoUrl}" style="width:20mm;height:24mm;object-fit:cover;border:${border};" />`
     : `<div style="width:20mm;height:24mm;border:${border};background:#fff;"></div>`;
 
   return `

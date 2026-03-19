@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { getStudents, deleteStudent, createStudent, updateStudent } from "../api";
 
+const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
+
 const DIV_BG  = { "1":"#dcfce7","2":"#dbeafe","3":"#fef3c7","4":"#fce7f3","X":"#fee2e2" };
 const DIV_TXT = { "1":"#166534","2":"#1e40af","3":"#92400e","4":"#9d174d","X":"#991b1b" };
 const DIV_BAR = { "1":"#16a34a","2":"#2563eb","3":"#d97706","4":"#db2777","X":"#dc2626" };
@@ -10,7 +12,7 @@ function Avatar({ student }) {
   if (student.photoUrl) {
     return (
       <img
-        src={`const API = import.meta.env.VITE_API_URL || "http://localhost:4000";${student.photoUrl}`}
+        src={`${BASE}${student.photoUrl}`}
         alt={student.name}
         style={{ width: 40, height: 48, objectFit: "cover", borderRadius: 6, border: "1.5px solid #d1dbe8", display: "block" }}
       />
@@ -254,7 +256,7 @@ export default function Students() {
 
   useEffect(() => { load(); }, [search, cls]);
   useEffect(() => {
-    fetch(`${BASE}/subjects`).then(r => r.json()).then(setSubjects);
+    fetch(`${BASE}/api/subjects`).then(r => r.json()).then(setSubjects);
   }, []);
 
   const del = async (id, name) => {
@@ -502,7 +504,6 @@ export default function Students() {
                   </td>
                   <td style={{ ...td, minWidth: 180 }}>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {/* View button */}
                       <button
                         onClick={() => setViewStudent(s)}
                         title="View marks and report details"
@@ -510,7 +511,6 @@ export default function Students() {
                       >
                         👁️ View
                       </button>
-                      {/* Marks button */}
                       <button
                         onClick={() => openEdit(s)}
                         title="Enter or edit marks"
@@ -519,7 +519,6 @@ export default function Students() {
                         ✏️ Marks
                         {!hasMarks(s) && <span style={{ background: "#f87171", color: "#fff", borderRadius: 20, fontSize: 10, padding: "1px 5px", marginLeft: 2 }}>!</span>}
                       </button>
-                      {/* Delete button */}
                       <button
                         onClick={() => del(s.id, s.name)}
                         title="Delete student"
