@@ -630,7 +630,7 @@ function buildCardHTML(s, settings) {
       <td style="${tdStyle("center",true)}">${f}</td>
     </tr>`).join("");
 
-  const gradingCells = [["D1","85-100"],["D2","70-84"],["D3","55-69"],["D4","40-54"],["D5","30-39"],["D6","20-29"],["D7","10-19"],["D8","5-9"],["D9","0-4"]]
+  const gradingCells = [["D1","95-100"],["D2","80-94"],["C3","70-79"],["C4","65-69"],["C5","60-64"],["C6","55-59"],["P7","50-54"],["P8","45-49"],["F9","0-44"]]
     .map(([g,r]) => `<td style="border:${border};padding:1mm 2mm;text-align:center;font-size:7pt;background:#fff;"><div style="font-weight:700;">${g}</div><div>${r}</div></td>`).join("");
 
   const photoHTML = s.photoUrl
