@@ -59,7 +59,7 @@ export default function App() {
           padding: "14px 18px", borderTop: "1px solid rgba(255,255,255,0.1)",
           color: "rgba(255,255,255,0.3)", fontSize: 10
         }}>
-          Backend: localhost:4000
+          &copy; 2026 SJN. All rights reserved.
         </div>
       </aside>
 
