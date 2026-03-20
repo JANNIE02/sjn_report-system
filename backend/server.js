@@ -55,7 +55,7 @@ async function savePhoto(id, base64String) {
   const buffer   = Buffer.from(imgData, "base64");
 
   const { error } = await supabase.storage
-    .from("photos")
+    .from("PHOTOS")
     .upload(filename, buffer, {
       contentType:  `image/${ext}`,
       upsert:       true,   // overwrite if exists
@@ -68,7 +68,7 @@ async function savePhoto(id, base64String) {
 
   // Get public URL
   const { data } = supabase.storage
-    .from("photos")
+    .from("PHOTOS")
     .getPublicUrl(filename);
 
   return data.publicUrl;
