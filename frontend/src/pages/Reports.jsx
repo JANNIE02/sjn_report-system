@@ -6,7 +6,7 @@ import { LOGO_B64 } from "../logo";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
-const PRE_PRIMARY_CLASSES = ["PRE PRIMARY"];
+const PRE_PRIMARY_CLASSES = ["BABY", "MIDDLE", "TOP"];
 const isPrePrimary = (cls) =>
   PRE_PRIMARY_CLASSES.some(p =>
     (cls||"").toUpperCase().replace(/[-_]/g, " ").trim() === p
@@ -396,7 +396,7 @@ const Watermark = () => (
       transform:"translate(-50%, -50%)",
       width:"160mm", height:"160mm",
       objectFit:"contain",
-      opacity:0.13,
+      opacity:0.18,
       pointerEvents:"none",
       zIndex:0,
     }}
@@ -408,9 +408,9 @@ const B = "1px solid #888";
 // Table header — light pink tint, transparent enough to show watermark
 const TH = (align="center", width="") => ({
   border: B,
-  padding:"1.5mm 2mm",
+  padding:"2mm 3mm",
   fontWeight:700,
-  fontSize:"7.5pt",
+  fontSize:"8.5pt",
   textAlign:align,
   background:"rgba(232,192,198,0.6)",   // semi-transparent pink
   width:width||undefined
@@ -418,8 +418,8 @@ const TH = (align="center", width="") => ({
 // Table cell — fully transparent
 const TD = (align="center", bold=false, highlight=false, header=false) => ({
   border: B,
-  padding:"1.5mm 2mm",
-  fontSize:"7.5pt",
+  padding:"2mm 3mm",
+  fontSize:"8.5pt",
   textAlign:align,
   fontWeight: bold||highlight ? "700" : "400",
   background: header ? "rgba(238,220,222,0.6)" : "transparent",
@@ -438,10 +438,10 @@ function ReportCard({ s, settings }) {
   const termLabel = settings.term==="ONE"?"T1":settings.term==="TWO"?"T2":"T3";
 
   return (
-    <div style={{  width:"100%", minHeight:"277mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden" }}>
+    <div style={{ width:"100%", minHeight:"277mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden", display:"flex", flexDirection:"column" }}>
       <Watermark />
       {/* All content sits on top with zIndex:1 and transparent backgrounds */}
-      <div style={{ position:"relative", zIndex:1 }}>
+      <div style={{ position:"relative", zIndex:1, flex:1, display:"flex", flexDirection:"column", justifyContent:"space-between" }}>
         <div style={{ textAlign:"center", marginBottom:"3mm" }}>
           <div style={{ fontSize:"22pt", fontWeight:900 }}>STANDARD JUNIOR NTUNGAMO</div>
           <div style={{ fontSize:"8pt" }}>RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
@@ -528,12 +528,12 @@ function ReportCard({ s, settings }) {
 
         <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Conduct Report</div>
-          <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
+          <div style={{ borderBottom:"1px solid #555", minHeight:"12mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
         </div>
         <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Class Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
-            <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.ctComment||""}</div>
+            <div style={{ fontStyle:"italic", flex:1, minHeight:"12mm" }}>{s.ctComment||""}</div>
             <div style={{ textAlign:"center", marginLeft:"4mm", flexShrink:0 }}>
               <div style={{ fontSize:"7.5pt", marginBottom:"1mm" }}>Signature</div>
               <div style={{ borderBottom:"1px solid #555", width:"30mm" }}></div>
@@ -543,7 +543,7 @@ function ReportCard({ s, settings }) {
         <div style={{ border:B, padding:"2mm 3mm", marginBottom:"3mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Head Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
-            <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.htComment||""}</div>
+            <div style={{ fontStyle:"italic", flex:1, minHeight:"12mm" }}>{s.htComment||""}</div>
             <div style={{ textAlign:"center", marginLeft:"4mm", flexShrink:0 }}>
               <div style={{ fontSize:"7.5pt", marginBottom:"1mm" }}>Signature</div>
               <div style={{ borderBottom:"1px solid #555", width:"30mm" }}></div>
@@ -586,9 +586,9 @@ function PrePrimaryCard({ s, settings }) {
   const termLabel = settings.term==="ONE"?"T1":settings.term==="TWO"?"T2":"T3";
 
   return (
-    <div style={{  width:"100%", minHeight:"277mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden" }}>
+    <div style={{ width:"100%", minHeight:"277mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden", display:"flex", flexDirection:"column" }}>
       <Watermark />
-      <div style={{ position:"relative", zIndex:1 }}>
+      <div style={{ position:"relative", zIndex:1, flex:1, display:"flex", flexDirection:"column", justifyContent:"space-between" }}>
         <div style={{ textAlign:"center", marginBottom:"3mm" }}>
           <div style={{ fontSize:"22pt", fontWeight:900 }}>STANDARD JUNIOR NTUNGAMO</div>
           <div style={{ fontSize:"8pt" }}>RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
@@ -650,12 +650,12 @@ function PrePrimaryCard({ s, settings }) {
         </table>
         <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Conduct Report</div>
-          <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
+          <div style={{ borderBottom:"1px solid #555", minHeight:"12mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
         </div>
         <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Class Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
-            <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.ctComment||""}</div>
+            <div style={{ fontStyle:"italic", flex:1, minHeight:"12mm" }}>{s.ctComment||""}</div>
             <div style={{ textAlign:"center", marginLeft:"4mm", flexShrink:0 }}>
               <div style={{ fontSize:"7.5pt", marginBottom:"1mm" }}>Signature</div>
               <div style={{ borderBottom:"1px solid #555", width:"30mm" }}></div>
@@ -665,7 +665,7 @@ function PrePrimaryCard({ s, settings }) {
         <div style={{ border:B, padding:"2mm 3mm", marginBottom:"3mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Head Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
-            <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.htComment||""}</div>
+            <div style={{ fontStyle:"italic", flex:1, minHeight:"12mm" }}>{s.htComment||""}</div>
             <div style={{ textAlign:"center", marginLeft:"4mm", flexShrink:0 }}>
               <div style={{ fontSize:"7.5pt", marginBottom:"1mm" }}>Signature</div>
               <div style={{ borderBottom:"1px solid #555", width:"30mm" }}></div>
