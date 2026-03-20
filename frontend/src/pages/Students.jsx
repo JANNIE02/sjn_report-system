@@ -12,7 +12,7 @@ function Avatar({ student }) {
   if (student.photoUrl) {
     return (
       <img
-        src={`${BASE}${student.photoUrl}`}
+        src={student.photoUrl}
         alt={student.name}
         style={{ width: 40, height: 48, objectFit: "cover", borderRadius: 6, border: "1.5px solid #d1dbe8", display: "block" }}
       />
@@ -551,4 +551,4 @@ const lbl = { display: "block", fontSize: 11, fontWeight: 700, color: "#6b7e96",
 const inp = { width: "100%", padding: "9px 12px", border: "1.5px solid #d1dbe8", borderRadius: 7, fontSize: 13, color: "#1a2535", background: "#fff" };
 const btnPrimary = { padding: "9px 20px", background: "#2563a8", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer" };
 const btnOutline = { padding: "9px 18px", background: "transparent", border: "1.5px solid #d1dbe8", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "#1a2535", cursor: "pointer" };
-const closeBtn   = { background: "#f0f4f8", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 14, cursor: "pointer", color: "#1a3a5c", fontWeight: 700, flexShrink: 0 };
+const closeBtn   = { background: "#f0f4f8", border: "none", borderRadius: 8, padding: "7px 14px", fontSize: 14, cursor: "pointer", color: "#1a3a5c", fontWeight: 700, flexShrink: 0 };M

@@ -432,7 +432,7 @@ function ReportCard({ s, settings }) {
       <div style={{ display:"flex", gap:"4mm", marginBottom:"3mm", alignItems:"flex-start" }}>
         <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
           <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
-          {s.photoUrl ? <img src={`${BASE}${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
+          {s.photoUrl ? <img src={s.photoUrl} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
         </div>
         <div style={{ flex:1, fontSize:"8.5pt" }}>
           <div style={{ fontSize:"11pt", fontWeight:900, marginBottom:"2mm" }}>{s.name}</div>
@@ -589,7 +589,7 @@ function PrePrimaryCard({ s, settings }) {
       <div style={{ display:"flex", gap:"4mm", marginBottom:"3mm", alignItems:"flex-start" }}>
         <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
           <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
-          {s.photoUrl ? <img src={`${BASE}${s.photoUrl}`} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
+          {s.photoUrl ? <img src={s.photoUrl} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
         </div>
         <div style={{ flex:1, fontSize:"8.5pt" }}>
           <div style={{ fontSize:"11pt", fontWeight:900, marginBottom:"2mm" }}>{s.name}</div>

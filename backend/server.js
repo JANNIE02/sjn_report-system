@@ -3,20 +3,22 @@ const cors     = require("cors");
 const path     = require("path");
 const fs       = require("fs");
 const db       = require("./db");
+const { createClient } = require("@supabase/supabase-js");
 const { calcStudent } = require("./data");
 
 const app = express();
 app.use(cors());
 app.use(express.json({ limit: "10mb" }));
 
+// Supabase client for storage
+const supabase = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_KEY
+);
+
 // Serve built React frontend
 const DIST = path.join(__dirname, "..", "frontend", "dist");
 app.use(express.static(DIST));
-
-// Serve photos (local fallback)
-const PHOTOS_DIR = path.join(__dirname, "photos");
-if (!fs.existsSync(PHOTOS_DIR)) fs.mkdirSync(PHOTOS_DIR);
-app.use("/photos", express.static(PHOTOS_DIR));
 
 // Helpers
 async function getSettings() {
@@ -43,14 +45,33 @@ async function loadAndCalc() {
   return calculated;
 }
 
-function savePhoto(id, base64String) {
+// Upload photo to Supabase Storage — returns public URL
+async function savePhoto(id, base64String) {
   const matches = base64String.match(/^data:image\/(\w+);base64,(.+)$/);
   if (!matches) return "";
   const ext      = matches[1];
   const imgData  = matches[2];
   const filename = `${id}.${ext}`;
-  fs.writeFileSync(path.join(PHOTOS_DIR, filename), Buffer.from(imgData, "base64"));
-  return `/photos/${filename}`;
+  const buffer   = Buffer.from(imgData, "base64");
+
+  const { error } = await supabase.storage
+    .from("photos")
+    .upload(filename, buffer, {
+      contentType:  `image/${ext}`,
+      upsert:       true,   // overwrite if exists
+    });
+
+  if (error) {
+    console.error("Photo upload error:", error);
+    return "";
+  }
+
+  // Get public URL
+  const { data } = supabase.storage
+    .from("photos")
+    .getPublicUrl(filename);
+
+  return data.publicUrl;
 }
 
 // STUDENTS
@@ -74,7 +95,7 @@ app.post("/api/students", async (req, res) => {
   const id = "stu_" + Date.now();
   let photoUrl = "";
   if (req.body.photoBase64) {
-    photoUrl = savePhoto(id, req.body.photoBase64);
+    photoUrl = await savePhoto(id, req.body.photoBase64);
   }
   const { photoBase64, ...studentData } = req.body;
   const s = calcStudent({ ...studentData, id, photoUrl });
@@ -89,7 +110,7 @@ app.put("/api/students/:id", async (req, res) => {
   if (!existing) return res.status(404).json({ error: "Not found" });
   let photoUrl = existing.photoUrl || "";
   if (req.body.photoBase64) {
-    photoUrl = savePhoto(req.params.id, req.body.photoBase64);
+    photoUrl = await savePhoto(req.params.id, req.body.photoBase64);
   }
   const { photoBase64, ...updates } = req.body;
   const merged = calcStudent({ ...existing, ...updates, id: req.params.id, photoUrl });
