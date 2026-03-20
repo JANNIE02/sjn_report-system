@@ -2,9 +2,9 @@ import React, { useEffect, useState, useRef } from "react";
 import ReactDOM from "react-dom/client";
 import { getStudents, getSettings } from "../api";
 import * as XLSX from "xlsx";
+import { LOGO_B64 } from "../logo";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
-const LOGO_URL = "https://splplczkuumxicaukjwi.supabase.co/storage/v1/object/public/PHOTOS/Screenshot%202026-03-20%20120312.png";
 
 const PRE_PRIMARY_CLASSES = ["PRE PRIMARY"];
 const isPrePrimary = (cls) =>
@@ -38,12 +38,10 @@ export default function Reports() {
   const doPrint = (list) => {
     const old = document.getElementById("sjn-print-root");
     if (old) old.remove();
-
     const container = document.createElement("div");
     container.id = "sjn-print-root";
-    container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#fff;overflow:auto;";
+    container.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:99999;background:#f9d6dc;overflow:auto;";
     document.body.appendChild(container);
-
     const root = ReactDOM.createRoot(container);
     root.render(
       <div>
@@ -57,7 +55,6 @@ export default function Reports() {
         ))}
       </div>
     );
-
     setTimeout(() => {
       window.print();
       let cleaned = false;
@@ -79,7 +76,6 @@ export default function Reports() {
 
   const printAll    = () => doPrint(cls ? students.filter(s => s.class === cls) : students);
   const printSingle = () => { if (!selectedId) return alert("Select a student first."); doPrint(students.filter(s => s.id === selectedId)); };
-
   const previewClass  = () => { setPreview(cls ? students.filter(s => s.class === cls) : students); setPreviewPage(0); };
   const previewSingle = () => { if (!selectedId) return alert("Select a student first."); setPreview(students.filter(s => s.id === selectedId)); setPreviewPage(0); };
   const clearPreview  = () => { setPreview([]); setPreviewPage(0); };
@@ -132,14 +128,16 @@ export default function Reports() {
 
   return (
     <div style={{ padding:28 }}>
-      <style>{`
-        @media print {
-          body > *:not(#sjn-print-root) { display:none !important; }
-          #sjn-print-root { display:block !important; position:static !important; }
-          #sjn-print-root > div { page-break-after:always !important; break-after:page !important; }
-          @page { size: A4 portrait; margin: 5mm; }
-        }
-      `}</style>
+   <style>{`
+  @media print {
+    body > *:not(#sjn-print-root) { display:none !important; }
+    #sjn-print-root { display:block !important; position:static !important; }
+    #sjn-print-root > div { page-break-after:always !important; break-after:page !important; }
+    #sjn-print-root > div > div { min-height:287mm !important; width:100% !important; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    @page { size: A4 portrait; margin: 5mm; }
+  }
+`}</style>
 
       <h1 style={{ fontSize:20, fontWeight:800, color:"#1a3a5c", marginBottom:22 }}>Reports</h1>
 
@@ -185,15 +183,12 @@ export default function Reports() {
           {preview.length > 0 && (
             <div style={uiCard}>
               <div style={{ padding:"14px 20px", borderBottom:"1px solid #d1dbe8", display:"flex", justifyContent:"space-between", alignItems:"center" }}>
-                <span style={{ fontWeight:700, color:"#1a3a5c", fontSize:15 }}>
-                  Preview — {preview.length} card{preview.length !== 1 ? "s" : ""}
-                </span>
+                <span style={{ fontWeight:700, color:"#1a3a5c", fontSize:15 }}>Preview — {preview.length} card{preview.length !== 1 ? "s" : ""}</span>
                 <div style={{ display:"flex", gap:10 }}>
                   <button onClick={() => doPrint(preview)} style={btnPrimary}>🖨️ Print {preview.length} Card{preview.length !== 1 ? "s" : ""}</button>
                   <button onClick={clearPreview} style={btnOutline}>✕ Close</button>
                 </div>
               </div>
-
               {totalPages > 1 && (
                 <div style={{ display:"flex", gap:8, alignItems:"center", padding:"10px 20px", borderBottom:"1px solid #d1dbe8", background:"#f8fafd" }}>
                   <button onClick={() => setPreviewPage(p => Math.max(0,p-1))} disabled={previewPage===0} style={{ ...btnOutline, opacity:previewPage===0?0.4:1 }}>← Prev</button>
@@ -201,7 +196,6 @@ export default function Reports() {
                   <button onClick={() => setPreviewPage(p => Math.min(totalPages-1,p+1))} disabled={previewPage===totalPages-1} style={{ ...btnOutline, opacity:previewPage===totalPages-1?0.4:1 }}>Next →</button>
                 </div>
               )}
-
               <div style={{ padding:24, background:"#dde3ea" }}>
                 {visibleCards.map(s => (
                   <div key={s.id} style={{ marginBottom:40 }}>
@@ -209,10 +203,7 @@ export default function Reports() {
                       {s.name} — {s.class} {isPrePrimary(s.class) ? "🟣 Pre-Primary" : "🔵 Primary"}
                     </div>
                     <div style={{ transform:"scale(0.80)", transformOrigin:"top left", width:"125%", boxShadow:"0 4px 24px rgba(0,0,0,0.2)" }}>
-                      {isPrePrimary(s.class)
-                        ? <PrePrimaryCard s={s} settings={settings} />
-                        : <ReportCard s={s} settings={settings} />
-                      }
+                      {isPrePrimary(s.class) ? <PrePrimaryCard s={s} settings={settings} /> : <ReportCard s={s} settings={settings} />}
                     </div>
                   </div>
                 ))}
@@ -352,9 +343,7 @@ function MarksImport() {
         </button>
       </div>
       {filtered.length === 0 && (
-        <div style={{ padding:32, textAlign:"center", color:"#6b7e96", background:"#fff", borderRadius:10, border:"1px solid #d1dbe8" }}>
-          Select a class above to start entering marks.
-        </div>
+        <div style={{ padding:32, textAlign:"center", color:"#6b7e96", background:"#fff", borderRadius:10, border:"1px solid #d1dbe8" }}>Select a class above to start entering marks.</div>
       )}
       {filtered.length > 0 && (
         <div style={{ overflowX:"auto", background:"#fff", borderRadius:10, border:"1px solid #d1dbe8" }}>
@@ -396,18 +385,45 @@ function MarksImport() {
   );
 }
 
-// ── WATERMARK ──────────────────────────────────────────────
+// ── WATERMARK — full page, sits behind everything ──────────
 const Watermark = () => (
-  <div style={{
-    position:"absolute", top:"50%", left:"50%",
-    transform:"translate(-50%, -50%)",
-    width:"130mm", height:"130mm",
-    backgroundImage:`url('${LOGO_URL}')`,
-    backgroundSize:"contain", backgroundRepeat:"no-repeat",
-    backgroundPosition:"center", opacity:0.07,
-    pointerEvents:"none", zIndex:0
-  }} />
+  <img
+    src={LOGO_B64}
+    alt=""
+    style={{
+      position:"absolute",
+      top:"50%", left:"50%",
+      transform:"translate(-50%, -50%)",
+      width:"160mm", height:"160mm",
+      objectFit:"contain",
+      opacity:0.13,
+      pointerEvents:"none",
+      zIndex:0,
+    }}
+  />
 );
+
+// ── SHARED CARD STYLES — transparent so watermark shows through
+const B = "1px solid #888";
+// Table header — light pink tint, transparent enough to show watermark
+const TH = (align="center", width="") => ({
+  border: B,
+  padding:"1.5mm 2mm",
+  fontWeight:700,
+  fontSize:"7.5pt",
+  textAlign:align,
+  background:"rgba(232,192,198,0.6)",   // semi-transparent pink
+  width:width||undefined
+});
+// Table cell — fully transparent
+const TD = (align="center", bold=false, highlight=false, header=false) => ({
+  border: B,
+  padding:"1.5mm 2mm",
+  fontSize:"7.5pt",
+  textAlign:align,
+  fontWeight: bold||highlight ? "700" : "400",
+  background: header ? "rgba(238,220,222,0.6)" : "transparent",
+});
 
 // ── PRIMARY REPORT CARD ────────────────────────────────────
 function ReportCard({ s, settings }) {
@@ -420,11 +436,11 @@ function ReportCard({ s, settings }) {
   const mtTotal  = sumMk("mtMk");  const mtAgg  = sumMk("mtAgg");
   const eotTotal = sumMk("eotMk"); const eotAgg = sumMk("eotAgg");
   const termLabel = settings.term==="ONE"?"T1":settings.term==="TWO"?"T2":"T3";
-  const B = "1px solid #999";
 
   return (
-    <div style={{ width:"200mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden" }}>
+    <div style={{  width:"100%", minHeight:"277mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden" }}>
       <Watermark />
+      {/* All content sits on top with zIndex:1 and transparent backgrounds */}
       <div style={{ position:"relative", zIndex:1 }}>
         <div style={{ textAlign:"center", marginBottom:"3mm" }}>
           <div style={{ fontSize:"22pt", fontWeight:900 }}>STANDARD JUNIOR NTUNGAMO</div>
@@ -434,10 +450,14 @@ function ReportCard({ s, settings }) {
             PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
           </div>
         </div>
+
         <div style={{ display:"flex", gap:"4mm", marginBottom:"3mm", alignItems:"flex-start" }}>
           <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
             <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
-            {s.photoUrl ? <img src={s.photoUrl} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
+            {s.photoUrl
+              ? <img src={s.photoUrl} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
+              : <div style={{ width:"20mm", height:"24mm", border:B }}></div>
+            }
           </div>
           <div style={{ flex:1, fontSize:"8.5pt" }}>
             <div style={{ fontSize:"11pt", fontWeight:900, marginBottom:"2mm" }}>{s.name}</div>
@@ -445,37 +465,23 @@ function ReportCard({ s, settings }) {
             <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>Sex </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"8mm" }}>{s.sex||""}</span></div>
             <div><span style={{ fontWeight:700 }}>House </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"18mm" }}>{s.house||""}</span></div>
           </div>
-          <div style={{ border:B, background:"#fff", flexShrink:0, minWidth:"45mm" }}>
-            <div style={{ textAlign:"center", fontWeight:700, fontSize:"8.5pt", borderBottom:B, padding:"1.5mm 3mm", background:"#ece0e2" }}>POSITIONING</div>
+          <div style={{ border:B, flexShrink:0, minWidth:"45mm" }}>
+            <div style={{ textAlign:"center", fontWeight:700, fontSize:"8.5pt", borderBottom:B, padding:"1.5mm 3mm", background:"rgba(236,224,226,0.6)" }}>POSITIONING</div>
             <div style={{ display:"flex", borderBottom:B }}>
               <div style={{ flex:1, borderRight:B, padding:"1.5mm 2mm", fontWeight:700, fontSize:"7.5pt" }}>POSITION (CLASS)</div>
               <div style={{ flex:1, padding:"1.5mm 2mm", fontWeight:700, fontSize:"8pt", textAlign:"center" }}>{s._calc?.position||""} out of {s._calc?.outOf||""}</div>
             </div>
           </div>
         </div>
+
         <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
           <thead>
-            <tr style={{ background:"#e8c0c6" }}>
-              <th style={TH("left","22mm")}>SUBJECT</th>
-              <th style={TH("center")} colSpan={2}>BOT</th>
-              <th style={TH("center")} colSpan={2}>MT</th>
-              <th style={TH("center")} colSpan={2}>EOT</th>
-              <th style={TH("center")} colSpan={2}>FINAL</th>
-              <th style={TH("center","30mm")}>TEACHER COMMENTS</th>
-              <th style={TH("center","12mm")}>INITIALS</th>
-            </tr>
-            <tr style={{ background:"#eedcde" }}>
-              <th style={TH("left","22mm")}></th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th>
-              <th style={TH("center")}></th><th style={TH("center")}></th>
-            </tr>
+            <tr><th style={TH("left","22mm")}>SUBJECT</th><th style={TH("center")} colSpan={2}>BOT</th><th style={TH("center")} colSpan={2}>MT</th><th style={TH("center")} colSpan={2}>EOT</th><th style={TH("center")} colSpan={2}>FINAL</th><th style={TH("center","30mm")}>TEACHER COMMENTS</th><th style={TH("center","12mm")}>INITIALS</th></tr>
+            <tr><th style={TH("left","22mm")}></th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>AG</th><th style={TH("center")}></th><th style={TH("center")}></th></tr>
           </thead>
           <tbody>
             {rows.map((r,i) => (
-              <tr key={r.subj} style={{ background:i%2===0?"#fff8f9":"#fff" }}>
+              <tr key={r.subj}>
                 <td style={TD("left",true)}>{r.subj}</td>
                 <td style={TD("center")}>{r.botMk||""}</td><td style={TD("center")}>{r.botAgg||""}</td>
                 <td style={TD("center")}>{r.mtMk||""}</td><td style={TD("center")}>{r.mtAgg||""}</td>
@@ -488,20 +494,17 @@ function ReportCard({ s, settings }) {
             ))}
           </tbody>
         </table>
+
         <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
           <thead>
-            <tr style={{ background:"#e8c0c6" }}>
-              <th style={TH("center","28mm")} colSpan={2}>SUMMARY OF TERM PERFORMANCE</th>
-              <th style={TH("center")}>BOT</th><th style={TH("center")}>MT</th>
-              <th style={TH("center")}>EOT</th><th style={TH("center")}>FINAL</th>
-            </tr>
+            <tr><th style={TH("center","28mm")} colSpan={2}>SUMMARY OF TERM PERFORMANCE</th><th style={TH("center")}>BOT</th><th style={TH("center")}>MT</th><th style={TH("center")}>EOT</th><th style={TH("center")}>FINAL</th></tr>
           </thead>
           <tbody>
             {[
-              ["TOTAL",     botTotal,                (mtTotal),               eotTotal,               eotTotal],
-              ["AVERAGE",   (botTotal/n).toFixed(2), (mtTotal/n).toFixed(2),  (eotTotal/n).toFixed(2),(eotTotal/n).toFixed(2)],
-              ["AGGREGATE", botAgg,                  mtAgg,                   eotAgg,                 eotAgg],
-              ["DIVISION",  "—",                     "—",                     s._calc?.division||"—", s._calc?.division||"—"],
+              ["TOTAL",     botTotal,                mtTotal,                eotTotal,               eotTotal],
+              ["AVERAGE",   (botTotal/n).toFixed(2), (mtTotal/n).toFixed(2), (eotTotal/n).toFixed(2),(eotTotal/n).toFixed(2)],
+              ["AGGREGATE", botAgg,                  mtAgg,                  eotAgg,                 eotAgg],
+              ["DIVISION",  "—",                     "—",                    s._calc?.division||"—", s._calc?.division||"—"],
             ].map(([param,b,m,e,f]) => (
               <tr key={param}>
                 <td style={TD("left",true,"",true)} colSpan={2}>{param}</td>
@@ -511,21 +514,23 @@ function ReportCard({ s, settings }) {
             ))}
           </tbody>
         </table>
+
         <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7pt", marginBottom:"2mm" }}>
           <tbody><tr>
-            <td style={{ border:"1px solid #999", padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"#eedcde", width:"24mm" }}>GRADING SYSTEM</td>
-            {[["D1","85-100"],["D2","70-84"],["D3","55-69"],["D4","40-54"],["D5","30-39"],["D6","20-29"],["D7","10-19"],["D8","5-9"],["D9","0-4"]].map(([g,r]) => (
-              <td key={g} style={{ border:"1px solid #999", padding:"1mm 2mm", textAlign:"center", background:"#fff" }}>
+            <td style={{ border:B, padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"rgba(238,220,222,0.6)", width:"24mm" }}>GRADING SYSTEM</td>
+            {[["D1","95-100"],["D2","80-94"],["C3","70-79"],["C4","65-69"],["C5","60-64"],["C6","55-59"],["P7","50-54"],["P8","45-49"],["F9","0-44"]].map(([g,r]) => (
+              <td key={g} style={{ border:B, padding:"1mm 2mm", textAlign:"center", background:"transparent" }}>
                 <div style={{ fontWeight:700 }}>{g}</div><div>{r}</div>
               </td>
             ))}
           </tr></tbody>
         </table>
-        <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
+
+        <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Conduct Report</div>
           <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
         </div>
-        <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Class Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
             <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.ctComment||""}</div>
@@ -535,7 +540,7 @@ function ReportCard({ s, settings }) {
             </div>
           </div>
         </div>
-        <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"3mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ border:B, padding:"2mm 3mm", marginBottom:"3mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Head Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
             <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.htComment||""}</div>
@@ -579,10 +584,9 @@ function PrePrimaryCard({ s, settings }) {
   const marks     = s.marks || {};
   const rows      = subjects.map(subj => ({ subj, ...(marks[subj]||{}) })).filter(r => r.botMk||r.mtMk||r.eotMk);
   const termLabel = settings.term==="ONE"?"T1":settings.term==="TWO"?"T2":"T3";
-  const B = "1px solid #999";
 
   return (
-    <div style={{ width:"200mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden" }}>
+    <div style={{  width:"100%", minHeight:"277mm", background:"#f9d6dc", fontFamily:"Arial, sans-serif", padding:"8mm 10mm", boxSizing:"border-box", position:"relative", overflow:"hidden" }}>
       <Watermark />
       <div style={{ position:"relative", zIndex:1 }}>
         <div style={{ textAlign:"center", marginBottom:"3mm" }}>
@@ -596,7 +600,10 @@ function PrePrimaryCard({ s, settings }) {
         <div style={{ display:"flex", gap:"4mm", marginBottom:"3mm", alignItems:"flex-start" }}>
           <div style={{ display:"flex", flexDirection:"column", alignItems:"center", flexShrink:0 }}>
             <div style={{ fontSize:"8pt", fontWeight:700, marginBottom:"0.5mm" }}>{s._calc?.position||""}</div>
-            {s.photoUrl ? <img src={s.photoUrl} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} /> : <div style={{ width:"20mm", height:"24mm", border:B, background:"#fff" }}></div>}
+            {s.photoUrl
+              ? <img src={s.photoUrl} alt={s.name} style={{ width:"20mm", height:"24mm", objectFit:"cover", border:B }} />
+              : <div style={{ width:"20mm", height:"24mm", border:B }}></div>
+            }
           </div>
           <div style={{ flex:1, fontSize:"8.5pt" }}>
             <div style={{ fontSize:"11pt", fontWeight:900, marginBottom:"2mm" }}>{s.name}</div>
@@ -604,8 +611,8 @@ function PrePrimaryCard({ s, settings }) {
             <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>Gender </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"8mm" }}>{s.sex||""}</span></div>
             <div style={{ marginBottom:"1.5mm" }}><span style={{ fontWeight:700 }}>SchPay </span><span style={{ borderBottom:"1px solid #555", display:"inline-block", minWidth:"28mm" }}>{s.studentId||""}</span></div>
           </div>
-          <div style={{ border:B, background:"#fff", flexShrink:0, minWidth:"45mm" }}>
-            <div style={{ textAlign:"center", fontWeight:700, fontSize:"8.5pt", borderBottom:B, padding:"1.5mm 3mm", background:"#ece0e2" }}>POSITIONING</div>
+          <div style={{ border:B, flexShrink:0, minWidth:"45mm" }}>
+            <div style={{ textAlign:"center", fontWeight:700, fontSize:"8.5pt", borderBottom:B, padding:"1.5mm 3mm", background:"rgba(236,224,226,0.6)" }}>POSITIONING</div>
             <div style={{ display:"flex", borderBottom:B }}>
               <div style={{ flex:1, borderRight:B, padding:"1.5mm 2mm", fontWeight:700, fontSize:"7.5pt" }}>POSITION (CLASS)</div>
               <div style={{ flex:1, padding:"1.5mm 2mm", fontWeight:700, fontSize:"8pt", textAlign:"center" }}>{s._calc?.position||""} out of {s._calc?.outOf||""}</div>
@@ -614,27 +621,12 @@ function PrePrimaryCard({ s, settings }) {
         </div>
         <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7.5pt", marginBottom:"2mm" }}>
           <thead>
-            <tr style={{ background:"#e8c0c6" }}>
-              <th style={TH("left","22mm")}>SUBJECT</th>
-              <th style={TH("center")} colSpan={2}>BOT</th>
-              <th style={TH("center")} colSpan={2}>MT</th>
-              <th style={TH("center")} colSpan={2}>EOT</th>
-              <th style={TH("center")} colSpan={2}>FINAL</th>
-              <th style={TH("center","30mm")}>COMMENT</th>
-              <th style={TH("center","12mm")}>INITIALS</th>
-            </tr>
-            <tr style={{ background:"#eedcde" }}>
-              <th style={TH("left","22mm")}></th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
-              <th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th>
-              <th style={TH("center")}></th><th style={TH("center")}></th>
-            </tr>
+            <tr><th style={TH("left","22mm")}>SUBJECT</th><th style={TH("center")} colSpan={2}>BOT</th><th style={TH("center")} colSpan={2}>MT</th><th style={TH("center")} colSpan={2}>EOT</th><th style={TH("center")} colSpan={2}>FINAL</th><th style={TH("center","30mm")}>COMMENT</th><th style={TH("center","12mm")}>INITIALS</th></tr>
+            <tr><th style={TH("left","22mm")}></th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th><th style={TH("center","9mm")}>MK</th><th style={TH("center","8mm")}>GR</th><th style={TH("center")}></th><th style={TH("center")}></th></tr>
           </thead>
           <tbody>
             {rows.map((r,i) => (
-              <tr key={r.subj} style={{ background:i%2===0?"#fff8f9":"#fff" }}>
+              <tr key={r.subj}>
                 <td style={TD("left",true)}>{r.subj}</td>
                 <td style={TD("center")}>{r.botMk||""}</td><td style={TD("center",false,true)}>{prePrimaryGrade(r.botMk)}</td>
                 <td style={TD("center")}>{r.mtMk||""}</td><td style={TD("center",false,true)}>{prePrimaryGrade(r.mtMk)}</td>
@@ -648,19 +640,19 @@ function PrePrimaryCard({ s, settings }) {
         </table>
         <table style={{ width:"100%", borderCollapse:"collapse", fontSize:"7pt", marginBottom:"2mm" }}>
           <tbody><tr>
-            <td style={{ border:"1px solid #999", padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"#eedcde", width:"24mm" }}>GRADING SCALE</td>
+            <td style={{ border:B, padding:"1mm 2mm", fontWeight:700, fontSize:"7.5pt", background:"rgba(238,220,222,0.6)", width:"24mm" }}>GRADING SCALE</td>
             {[["A+","95-100"],["A","90-94"],["B+","82-89"],["B","75-81"],["C+","70-74"],["C","60-69"],["D","55-59"],["E","50-54"],["F","0-49"]].map(([g,r]) => (
-              <td key={g} style={{ border:"1px solid #999", padding:"1mm 2mm", textAlign:"center", background:"#fff" }}>
+              <td key={g} style={{ border:B, padding:"1mm 2mm", textAlign:"center", background:"transparent" }}>
                 <div style={{ fontWeight:700 }}>{g}</div><div>{r}</div>
               </td>
             ))}
           </tr></tbody>
         </table>
-        <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Conduct Report</div>
           <div style={{ borderBottom:"1px solid #555", minHeight:"8mm", fontStyle:"italic" }}>{s.conduct?.punctuality||""}</div>
         </div>
-        <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"2mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ border:B, padding:"2mm 3mm", marginBottom:"2mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Class Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
             <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.ctComment||""}</div>
@@ -670,7 +662,7 @@ function PrePrimaryCard({ s, settings }) {
             </div>
           </div>
         </div>
-        <div style={{ border:"1px solid #999", padding:"2mm 3mm", marginBottom:"3mm", background:"#fff", fontSize:"8.5pt" }}>
+        <div style={{ border:B, padding:"2mm 3mm", marginBottom:"3mm", fontSize:"8.5pt" }}>
           <div style={{ fontWeight:700, marginBottom:"1mm" }}>Head Teacher's Comments</div>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-end" }}>
             <div style={{ fontStyle:"italic", flex:1, minHeight:"8mm" }}>{s.htComment||""}</div>
@@ -691,13 +683,6 @@ function PrePrimaryCard({ s, settings }) {
       </div>
     </div>
   );
-}
-
-function TH(align="center", width="") {
-  return { border:"1px solid #999", padding:"1.5mm 2mm", fontWeight:700, fontSize:"7.5pt", textAlign:align, background:"#e8c0c6", width:width||undefined };
-}
-function TD(align="center", bold=false, highlight=false, header=false) {
-  return { border:"1px solid #999", padding:"1.5mm 2mm", fontSize:"7.5pt", textAlign:align, fontWeight:bold||highlight?"700":"400", background:header?"#eedcde":"#fff" };
 }
 
 const uiCard     = { background:"#fff", borderRadius:10, border:"1px solid #d1dbe8", boxShadow:"0 2px 12px rgba(26,58,92,0.10)", overflow:"hidden" };
