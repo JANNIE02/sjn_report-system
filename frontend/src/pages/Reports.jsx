@@ -25,6 +25,7 @@ export default function Reports() {
   const [mapping,     setMapping]     = useState({});
   const [importMsg,   setImportMsg]   = useState("");
   const [selectedId,  setSelectedId]  = useState("");
+  const [studentSearch, setStudentSearch] = useState("");
   const fileRef = useRef();
 
   useEffect(() => {
@@ -164,14 +165,107 @@ export default function Reports() {
                 </div>
               </div>
             </div>
-            <div style={uiCard}>
+           <div style={uiCard}>
               <div style={uiCardHead}>👤 Individual Student</div>
               <div style={{ padding:20 }}>
-                <label style={lbl}>Select Student</label>
-                <select value={selectedId} onChange={e => { setSelectedId(e.target.value); clearPreview(); }} style={{ ...inp, marginBottom:16 }}>
-                  <option value="">— Choose a student —</option>
-                  {filteredStudents.map(s => <option key={s.id} value={s.id}>{s.name} ({s.class})</option>)}
-                </select>
+                <label style={lbl}>Search by Name</label>
+                <input
+                  type="text"
+                  placeholder="Type a name to search…"
+                  value={studentSearch}
+                  onChange={e => {
+                    setStudentSearch(e.target.value);
+                    setSelectedId("");
+                    clearPreview();
+                  }}
+                  style={{ ...inp, marginBottom:0, borderRadius: studentSearch && students.filter(s => (s.name||"").toLowerCase().includes(studentSearch.toLowerCase())).length > 0 ? "7px 7px 0 0" : "7px" }}
+                />
+
+                {/* Live search results dropdown */}
+                {studentSearch && (() => {
+                  const results = students.filter(s =>
+                    (s.name||"").toLowerCase().includes(studentSearch.toLowerCase())
+                  );
+                  return results.length > 0 ? (
+                    <div style={{
+                      border:"1px solid #d1dbe8", borderTop:"none",
+                      borderRadius:"0 0 7px 7px", maxHeight:200,
+                      overflowY:"auto", marginBottom:14, background:"#fff",
+                      boxShadow:"0 6px 16px rgba(26,58,92,0.12)"
+                    }}>
+                      {results.slice(0, 12).map(s => (
+                        <div
+                          key={s.id}
+                          onClick={() => {
+                            setSelectedId(s.id);
+                            setStudentSearch(s.name);
+                            clearPreview();
+                          }}
+                          style={{
+                            padding:"9px 14px", cursor:"pointer", fontSize:13,
+                            background: selectedId === s.id ? "#eff6ff" : "transparent",
+                            borderBottom:"1px solid #f0f4f8",
+                            color: selectedId === s.id ? "#2563a8" : "#1a3a5c",
+                            fontWeight: selectedId === s.id ? 700 : 400,
+                            display:"flex", alignItems:"center", justifyContent:"space-between"
+                          }}
+                          onMouseEnter={e => { if (selectedId !== s.id) e.currentTarget.style.background="#f0f6ff"; }}
+                          onMouseLeave={e => { e.currentTarget.style.background = selectedId === s.id ? "#eff6ff" : "transparent"; }}
+                        >
+                          <span>{s.name}</span>
+                          <span style={{ fontSize:11, color:"#6b7e96", background:"#f0f4f8", padding:"2px 8px", borderRadius:10 }}>{s.class}</span>
+                        </div>
+                      ))}
+                      {results.length > 12 && (
+                        <div style={{ padding:"8px 14px", color:"#aab4c0", fontSize:12, textAlign:"center" }}>
+                          {results.length - 12} more — keep typing to narrow down
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize:12, color:"#aab4c0", padding:"8px 4px", marginBottom:10 }}>
+                      No students match "{studentSearch}"
+                    </div>
+                  );
+                })()}
+
+                {/* Also keep a dropdown for browsing all */}
+                {!studentSearch && (
+                  <>
+                    <div style={{ fontSize:11, color:"#aab4c0", margin:"8px 0 4px", textAlign:"center" }}>— or browse all —</div>
+                    <select
+                      value={selectedId}
+                      onChange={e => { setSelectedId(e.target.value); clearPreview(); }}
+                      style={{ ...inp, marginBottom:14 }}
+                    >
+                      <option value="">— Choose a student —</option>
+                      {filteredStudents.map(s => (
+                        <option key={s.id} value={s.id}>{s.name} ({s.class})</option>
+                      ))}
+                    </select>
+                  </>
+                )}
+
+                {/* Selected chip */}
+                {selectedId && (
+                  <div style={{
+                    marginBottom:14, padding:"8px 12px", background:"#eff6ff",
+                    borderRadius:6, fontSize:12, color:"#2563a8", fontWeight:600,
+                    display:"flex", alignItems:"center", justifyContent:"space-between"
+                  }}>
+                    <span>
+                      ✅ {students.find(s => s.id === selectedId)?.name}
+                      <span style={{ fontWeight:400, color:"#6b7e96", marginLeft:6 }}>
+                        {students.find(s => s.id === selectedId)?.class}
+                      </span>
+                    </span>
+                    <button
+                      onClick={() => { setSelectedId(""); setStudentSearch(""); clearPreview(); }}
+                      style={{ background:"none", border:"none", color:"#6b7e96", cursor:"pointer", fontSize:14 }}
+                    >✕</button>
+                  </div>
+                )}
+
                 <div style={{ display:"flex", gap:10 }}>
                   <button onClick={previewSingle} style={btnOutline}>👁️ Preview</button>
                   <button onClick={printSingle}   style={btnPrimary}>🖨️ Print</button>
@@ -179,6 +273,7 @@ export default function Reports() {
               </div>
             </div>
           </div>
+           
 
           {preview.length > 0 && (
             <div style={uiCard}>
