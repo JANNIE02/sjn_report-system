@@ -58,7 +58,7 @@ export default function Settings() {
           <label style={lbl}>Subjects — one per line</label>
           <textarea
             value={(form.subjects||[]).join("\n")}
-            onChange={e => set("subjects", e.target.value.split("\n").map(s => s.trim()).filter(Boolean))}
+            onChange={e => set("subjects", e.target.value.split("\n"))}
             rows={11}
             style={{ ...inp, resize:"vertical" }}
           />
