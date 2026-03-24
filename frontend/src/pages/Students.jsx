@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { getStudents, deleteStudent, createStudent, updateStudent } from "../api";
+import ClassListDownloadBar from "./ClassListDownloadBar";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
@@ -27,8 +28,6 @@ function compressImage(file, callback) {
 }
 
 // ── Editable Avatar ────────────────────────────────────────
-// Shows the photo (or initials) with a hover overlay to change/remove it.
-// onPhotoChange(base64orNull) is called when user picks or removes a photo.
 function EditableAvatar({ student, onPhotoChange, size = "md" }) {
   const fileRef = useRef();
   const w = size === "lg" ? 72 : 40;
@@ -49,7 +48,6 @@ function EditableAvatar({ student, onPhotoChange, size = "md" }) {
 
   return (
     <div style={{ position: "relative", width: w, flexShrink: 0 }}>
-      {/* The avatar itself */}
       {student.photoUrl ? (
         <img
           src={student.photoUrl}
@@ -61,8 +59,6 @@ function EditableAvatar({ student, onPhotoChange, size = "md" }) {
           {initials}
         </div>
       )}
-
-      {/* Hover overlay — camera icon */}
       <div
         onClick={() => fileRef.current.click()}
         title="Click to change photo"
@@ -86,8 +82,6 @@ function EditableAvatar({ student, onPhotoChange, size = "md" }) {
           <span style={{ fontSize: 9, fontWeight: 700, color: "#fff", letterSpacing: "0.3px", textTransform: "uppercase" }}>Change</span>
         </span>
       </div>
-
-      {/* Remove button — only if photo exists */}
       {student.photoUrl && (
         <button
           onClick={e => { e.stopPropagation(); onPhotoChange(null); }}
@@ -104,7 +98,6 @@ function EditableAvatar({ student, onPhotoChange, size = "md" }) {
           ✕
         </button>
       )}
-
       <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFile} />
     </div>
   );
@@ -210,7 +203,6 @@ function ViewModal({ student, onClose, onEdit, onPhotoSave }) {
   const handlePhotoChange = async (base64orNull) => {
     setPhotoSaving(true);
     const result = await onPhotoSave(localStudent.id, base64orNull);
-    // Update the local preview immediately; result may have the saved photoUrl
     setLocalStudent(prev => ({
       ...prev,
       photoUrl: result?.photoUrl ?? (base64orNull || undefined),
@@ -222,7 +214,6 @@ function ViewModal({ student, onClose, onEdit, onPhotoSave }) {
     <Overlay onClose={onClose}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          {/* Editable avatar */}
           <div style={{ position: "relative" }}>
             <EditableAvatar student={localStudent} onPhotoChange={handlePhotoChange} size="lg" />
             {photoSaving && (
@@ -409,6 +400,7 @@ export default function Students() {
   const [viewStudent,   setViewStudent]   = useState(null);
   const [editStudent,   setEditStudent]   = useState(null);
   const [subjects,      setSubjects]      = useState([]);
+  const [settings,      setSettings]      = useState({});
   const [form,          setForm]          = useState({ name: "", class: "", sex: "M", house: "", studentId: "" });
   const [photoPreview,  setPhotoPreview]  = useState(null);
   const [photoBase64,   setPhotoBase64]   = useState("");
@@ -431,8 +423,17 @@ export default function Students() {
     });
 
   useEffect(() => { load(); }, [search, cls]);
+
   useEffect(() => {
     fetch(`${BASE}/api/subjects`).then(r => r.json()).then(setSubjects);
+  }, []);
+
+  // Load school settings (for ClassListDownloadBar)
+  useEffect(() => {
+    fetch(`${BASE}/api/settings`)
+      .then(r => r.json())
+      .then(setSettings)
+      .catch(() => {}); // silently ignore if no settings endpoint yet
   }, []);
 
   useEffect(() => {
@@ -448,24 +449,21 @@ export default function Students() {
     load();
   };
 
-  // ── Photo save — called immediately from ViewModal ──────
-  // Saves photo to the API right away and reloads the table row.
   const savePhoto = async (studentId, base64orNull) => {
     const payload = base64orNull
       ? { photoBase64: base64orNull }
       : { photoBase64: null, photoUrl: null };
     const result = await updateStudent(studentId, payload);
     showToast(base64orNull ? "📷 Photo updated!" : "📷 Photo removed.", "success");
-    load(); // refresh so avatar in the table row updates too
+    load();
     return result;
   };
 
-  // ── Photo change inside Edit modal (preview only; saved with marks) ──
   const setEditPhoto = (base64orNull) => {
     setEditStudent(prev => ({
       ...prev,
       photoBase64: base64orNull || null,
-      photoUrl: base64orNull || undefined, // immediate preview
+      photoUrl: base64orNull || undefined,
     }));
   };
 
@@ -534,7 +532,6 @@ export default function Students() {
       ctInitials: editStudent.ctInitials,
       conduct:    editStudent.conduct,
       studentId:  editStudent.studentId,
-      // include photo only if it was changed in this session
       ...(editStudent.photoBase64 !== undefined ? { photoBase64: editStudent.photoBase64 } : {}),
     });
     setSaving(false);
@@ -545,6 +542,9 @@ export default function Students() {
   const hasMarks = s => Object.values(s.marks || {}).some(v => v?.botMk || v?.mtMk || v?.eotMk);
   const allSelected  = students.length > 0 && selected.size === students.length;
   const someSelected = selected.size > 0 && selected.size < students.length;
+
+  // The class currently being viewed (for download bar)
+  const activeClass = cls || (students.length > 0 && students[0]?.class) || "";
 
   return (
     <div style={{ padding: 28, paddingBottom: selected.size > 0 ? 100 : 28 }}>
@@ -641,6 +641,29 @@ export default function Students() {
           <button onClick={() => { setSearch(""); setCls(""); }} style={{ ...btnOutline, fontSize: 12, padding: "8px 14px", color: "#6b7e96" }}>✕ Clear filters</button>
         )}
       </div>
+
+      {/* ── CLASS LIST DOWNLOAD BAR ───────────────────────────
+          Shows "Download Filled List" and "Download Blank Template"
+          for whichever class is currently selected in the filter.
+          If no class filter is active, it prompts the user to select one.
+      ──────────────────────────────────────────────────────── */}
+      {cls ? (
+        <ClassListDownloadBar
+          students={students}
+          className={cls}
+          settings={settings}
+        />
+      ) : (
+        <div style={{
+          display: "flex", alignItems: "center", gap: 10,
+          padding: "10px 14px", background: "#f8fafd",
+          borderRadius: 10, border: "1px dashed #d1dbe8",
+          marginBottom: 16, fontSize: 12, color: "#aab4c0",
+        }}>
+          <span style={{ fontSize: 16 }}>📄</span>
+          <span>Select a class above to download a <strong style={{ color: "#1a3a5c" }}>filled results sheet</strong> or a <strong style={{ color: "#1a3a5c" }}>blank template</strong> for that class.</span>
+        </div>
+      )}
 
       {/* Hint */}
       {selected.size === 0 && students.length > 0 && (

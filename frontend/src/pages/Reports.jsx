@@ -597,130 +597,157 @@ export default function Reports() {
   const clearPreview  = useCallback(() => { setPreview([]); setPreviewPage(0); }, []);
 
   // ── Batch import ───────────────────────────────────────
-  const confirmImport = useCallback(async (overrideMapping, overrideRows) => {
-    const activeMapping = overrideMapping ?? mapping;
-    const activeRows    = overrideRows    ?? xlsRows;
+const confirmImport = useCallback(async (overrideMapping, overrideRows) => {
+  const activeMapping = overrideMapping ?? mapping;
+  const activeRows    = overrideRows    ?? xlsRows;
 
-    if (!activeMapping.name) return alert("Map the Name column first.");
+  if (!activeMapping.name) return alert("Map the Name column first.");
 
-    const existingNames = new Set(students.map(s => (s.name || "").toLowerCase().trim()));
+  const existingNames = new Set(students.map(s => (s.name || "").toLowerCase().trim()));
 
-    const toImport = [];
-    let skipped = 0;
-    for (const row of activeRows) {
-      const name = (row[activeMapping.name] || "").toString().trim();
-      if (!name) continue;
-      if (existingNames.has(name.toLowerCase())) { skipped++; continue; }
-      existingNames.add(name.toLowerCase());
-      toImport.push({
-        name,
-        // ── FIXED: fall back to __sheetClass if no class column ──
-        class: (row[activeMapping.class] || row["__sheetClass"] || "").toString().trim(),
-        sex:   (row[activeMapping.sex]   || "M").toString().trim(),
-        house: (row[activeMapping.house] || "").toString().trim(),
-      });
+  const toImport = [];
+  let skipped = 0;
+
+  for (const row of activeRows) {
+    const name = (row[activeMapping.name] || "").toString().trim();
+    if (!name) continue;
+
+    if (existingNames.has(name.toLowerCase())) {
+      skipped++;
+      continue;
     }
 
-    if (!toImport.length) {
-      setImportMsg(skipped > 0
-        ? `⚠️ All ${skipped} student${skipped !== 1 ? "s" : ""} already exist — nothing imported.`
-        : "⚠️ No valid rows found in the file."
-      );
+    existingNames.add(name.toLowerCase());
+
+    toImport.push({
+      name,
+
+      // ✅ FIXED CLASS HANDLING (DO NOT TOUCH ANYTHING ELSE)
+    class: (
+  row[activeMapping.class] ||
+  row["__sheetClass"] ||
+  ""
+).toString().trim().toUpperCase(),
+      sex:   (row[activeMapping.sex]   || "M").toString().trim(),
+      house: (row[activeMapping.house] || "").toString().trim(),
+    });
+  }
+
+  if (!toImport.length) {
+    setImportMsg(skipped > 0
+      ? `⚠️ All ${skipped} student${skipped !== 1 ? "s" : ""} already exist — nothing imported.`
+      : "⚠️ No valid rows found in the file."
+    );
+    return;
+  }
+
+  setImporting(true);
+  setImportProgress({ done: 0, total: toImport.length });
+  setImportMsg(`⏳ Importing 0 of ${toImport.length}…`);
+
+  const BATCH_SIZE = 10;
+  let done = 0;
+
+  for (let i = 0; i < toImport.length; i += BATCH_SIZE) {
+    await Promise.all(
+      toImport.slice(i, i + BATCH_SIZE).map(student =>
+        fetch(`${BASE}/api/students`, {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    JSON.stringify({
+            ...student,
+            marks: {},
+            ctComment: "",
+            htComment: "",
+            ctInitials: "",
+            conduct: {},
+          }),
+        })
+      )
+    );
+
+    done += Math.min(BATCH_SIZE, toImport.length - i);
+    setImportProgress({ done, total: toImport.length });
+    setImportMsg(`⏳ Importing ${done} of ${toImport.length}…`);
+  }
+
+  const added   = toImport.length;
+  const summary = skipped > 0
+    ? `✅ Imported ${added} student${added !== 1 ? "s" : ""}. ⚠️ Skipped ${skipped} duplicate${skipped !== 1 ? "s" : ""}.`
+    : `✅ Imported ${added} student${added !== 1 ? "s" : ""}!`;
+
+  setImportMsg(summary);
+  setImporting(false);
+  setXlsRows([]);
+  setXlsHeaders([]);
+
+  const fresh = await fetch(`${BASE}/api/students`).then(r => r.json());
+  setStudents(fresh);
+  setClasses([...new Set(fresh.map(s => s.class).filter(Boolean))].sort());
+}, [mapping, xlsRows, students]);
+  // ── FIXED: read ALL sheets, use sheet name as class fallback ──
+const handleFile = useCallback((e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (e.target) e.target.value = "";
+
+  const reader = new FileReader();
+  reader.onload = async (evt) => {
+    const wb = XLSX.read(evt.target.result, { type: "binary" });
+
+    const allData = [];
+
+    for (const sheetName of wb.SheetNames) {
+      const ws = wb.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+      rows.forEach(row => {
+        const cls =
+          row["class"] ||
+          row["Class"] ||
+          row["CLASS"] ||
+          row["grade"] ||
+          row["Grade"] ||
+          row["GRADE"];
+
+        // ✅ FIX: always fallback to sheet name if class missing or empty
+        if (!cls || cls.toString().trim() === "") {
+          row["__sheetClass"] = sheetName.trim();
+        }
+      });
+
+      allData.push(...rows);
+    }
+
+    if (!allData.length) return alert("No data found in the file.");
+
+    const headers = Object.keys(allData[0]);
+
+    const detect = (patterns) =>
+      headers.find(h => patterns.some(p => h.toLowerCase().trim() === p)) ||
+      headers.find(h => patterns.some(p => h.toLowerCase().trim().includes(p))) ||
+      "";
+
+    const autoMap = {
+      name:  detect(["name", "student name", "full name", "pupil name"]),
+      class: detect(["class", "grade"]) || "__sheetClass",
+      sex:   detect(["sex", "gender", "m/f"]),
+      house: detect(["house"]),
+    };
+
+    if (!autoMap.name) {
+      setXlsRows(allData);
+      setXlsHeaders(headers.filter(h => h !== "__sheetClass"));
+      setMapping(autoMap);
+      setImportMsg("⚠️ Could not detect the Name column. Please map it below.");
       return;
     }
 
-    setImporting(true);
-    setImportProgress({ done: 0, total: toImport.length });
-    setImportMsg(`⏳ Importing 0 of ${toImport.length}…`);
+    await confirmImport(autoMap, allData);
+  };
 
-    const BATCH_SIZE = 10;
-    let done = 0;
-    for (let i = 0; i < toImport.length; i += BATCH_SIZE) {
-      await Promise.all(
-        toImport.slice(i, i + BATCH_SIZE).map(student =>
-          fetch(`${BASE}/api/students`, {
-            method:  "POST",
-            headers: { "Content-Type": "application/json" },
-            body:    JSON.stringify({
-              ...student,
-              marks: {}, ctComment: "", htComment: "", ctInitials: "", conduct: {},
-            }),
-          })
-        )
-      );
-      done += Math.min(BATCH_SIZE, toImport.length - i);
-      setImportProgress({ done, total: toImport.length });
-      setImportMsg(`⏳ Importing ${done} of ${toImport.length}…`);
-    }
-
-    const added   = toImport.length;
-    const summary = skipped > 0
-      ? `✅ Imported ${added} student${added !== 1 ? "s" : ""}. ⚠️ Skipped ${skipped} duplicate${skipped !== 1 ? "s" : ""}.`
-      : `✅ Imported ${added} student${added !== 1 ? "s" : ""}!`;
-
-    setImportMsg(summary);
-    setImporting(false);
-    setXlsRows([]);
-    setXlsHeaders([]);
-
-    const fresh = await fetch(`${BASE}/api/students`).then(r => r.json());
-    setStudents(fresh);
-    setClasses([...new Set(fresh.map(s => s.class).filter(Boolean))].sort());
-  }, [mapping, xlsRows, students]);
-
-  // ── FIXED: read ALL sheets, use sheet name as class fallback ──
-  const handleFile = useCallback((e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (e.target) e.target.value = "";
-
-    const reader = new FileReader();
-    reader.onload = async (evt) => {
-      const wb = XLSX.read(evt.target.result, { type: "binary" });
-
-      // Loop every sheet and collect all rows
-      const allData = [];
-      for (const sheetName of wb.SheetNames) {
-        const ws   = wb.Sheets[sheetName];
-        const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
-        // Stamp each row with the sheet name so we can use it as the class
-        rows.forEach(row => {
-          if (!row["class"] && !row["Class"] && !row["grade"] && !row["Grade"]) {
-            row["__sheetClass"] = sheetName;
-          }
-        });
-        allData.push(...rows);
-      }
-
-      if (!allData.length) return alert("No data found in the file.");
-
-      const headers = Object.keys(allData[0]);
-
-      const detect = (patterns) =>
-        headers.find(h => patterns.some(p => h.toLowerCase().trim() === p)) ||
-        headers.find(h => patterns.some(p => h.toLowerCase().trim().includes(p))) ||
-        "";
-
-      const autoMap = {
-        name:  detect(["name", "student name", "full name", "pupil name"]),
-        class: detect(["class", "grade"]) || "__sheetClass",
-        sex:   detect(["sex", "gender", "m/f"]),
-        house: detect(["house"]),
-      };
-
-      if (!autoMap.name) {
-        setXlsRows(allData);
-        setXlsHeaders(headers.filter(h => h !== "__sheetClass"));
-        setMapping(autoMap);
-        setImportMsg("⚠️ Could not detect the Name column. Please map it below.");
-        return;
-      }
-
-      await confirmImport(autoMap, allData);
-    };
-    reader.readAsBinaryString(file);
-  }, [confirmImport]);
-
+  reader.readAsBinaryString(file);
+}, [confirmImport]);
   if (!settings) return <div style={{ padding: 28, color: "#6b7e96" }}>Loading…</div>;
 
   return (
