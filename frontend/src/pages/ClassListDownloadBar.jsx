@@ -10,15 +10,28 @@
 // Example usage in Reports.jsx or Students.jsx:
 //   <ClassListDownloadBar students={filteredStudents} className={selectedClass} settings={settings} />
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   downloadFilledClassList,
   downloadEmptyClassList,
+  downloadSubjectMarkSheetTemplate,
+  getSubjectsForClass,
 } from "./downloadClassList";
 
 export default function ClassListDownloadBar({ students = [], className = "", settings = {} }) {
   const [filledLoading, setFilledLoading] = useState(false);
   const [emptyLoading, setEmptyLoading] = useState(false);
+  const [subjectLoading, setSubjectLoading] = useState(false);
+  const [selectedMarkType, setSelectedMarkType] = useState("BOT");
+  const subjectsForClass = useMemo(
+    () => getSubjectsForClass(className, settings),
+    [className, settings]
+  );
+  const [selectedSubject, setSelectedSubject] = useState("");
+
+  useEffect(() => {
+    setSelectedSubject(subjectsForClass[0] || "");
+  }, [subjectsForClass]);
 
   const handleFilled = () => {
     if (!className) return alert("Please select a class first.");
@@ -35,6 +48,16 @@ export default function ClassListDownloadBar({ students = [], className = "", se
     setTimeout(() => {
       downloadEmptyClassList(className, settings);
       setEmptyLoading(false);
+    }, 80);
+  };
+
+  const handleSubjectSheet = () => {
+    if (!className) return alert("Please select a class first.");
+    if (!selectedSubject) return alert("Please select a subject first.");
+    setSubjectLoading(true);
+    setTimeout(() => {
+      downloadSubjectMarkSheetTemplate(students, className, selectedSubject, settings, selectedMarkType);
+      setSubjectLoading(false);
     }, 80);
   };
 
@@ -176,6 +199,85 @@ export default function ClassListDownloadBar({ students = [], className = "", se
           No students loaded — blank template still available
         </span>
       )}
+
+      {/* Subject marksheet */}
+      <span
+        style={{
+          fontSize: "12px",
+          fontWeight: 700,
+          color: "#1a3a5c",
+          marginLeft: "4px",
+          whiteSpace: "nowrap",
+        }}
+      >
+        🧾 Subject Sheet:
+      </span>
+      <select
+        value={selectedSubject}
+        onChange={(e) => setSelectedSubject(e.target.value)}
+        disabled={!className || !subjectsForClass.length}
+        style={{
+          padding: "7px 10px",
+          border: "1.5px solid #c6d4e4",
+          borderRadius: "7px",
+          fontSize: "12px",
+          color: "#1a3a5c",
+          background: "#fff",
+          minWidth: 140,
+        }}
+      >
+        {subjectsForClass.length === 0 ? (
+          <option value="">No subjects</option>
+        ) : (
+          subjectsForClass.map((subj) => (
+            <option key={subj} value={subj}>
+              {subj}
+            </option>
+          ))
+        )}
+      </select>
+      <select
+        value={selectedMarkType}
+        onChange={(e) => setSelectedMarkType(e.target.value)}
+        disabled={!className}
+        style={{
+          padding: "7px 10px",
+          border: "1.5px solid #c6d4e4",
+          borderRadius: "7px",
+          fontSize: "12px",
+          color: "#1a3a5c",
+          background: "#fff",
+          minWidth: 90,
+        }}
+      >
+        {["BOT", "MT", "EOT"].map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </select>
+      <button
+        onClick={handleSubjectSheet}
+        disabled={subjectLoading || !className || !selectedSubject}
+        title={`Download printable ${selectedMarkType} ${selectedSubject || "subject"} marksheet for ${className}`}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "6px",
+          padding: "7px 14px",
+          background: "#0f766e",
+          color: "#fff",
+          border: "none",
+          borderRadius: "7px",
+          fontSize: "12px",
+          fontWeight: 700,
+          cursor: className && selectedSubject ? "pointer" : "not-allowed",
+          opacity: className && selectedSubject ? 1 : 0.65,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {subjectLoading ? "⏳ Preparing…" : "⬇️ Download Subject Mark Sheet"}
+      </button>
     </div>
   );
 }

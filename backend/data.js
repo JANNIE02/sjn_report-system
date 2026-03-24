@@ -39,6 +39,11 @@ const NAMES = [
 
 const HOUSES  = ["Nile", "Victoria", "Rwenzori", "Elgon"];
 const CLASSES = ["P.7A", "P.7B", "P.6A", "P.6B", "P.5A"];
+const NON_GRADED_SUBJECTS = new Set(["literacy ii"]);
+
+function normalizeSubject(subj = "") {
+  return subj.toString().trim().toLowerCase().replace(/\s+/g, " ");
+}
 
 function getGrade(mark) {
   if (mark >= 85) return "D1";
@@ -59,11 +64,25 @@ function getAgg(grade) {
 function calcStudent(s) {
   let totalAgg = 0, totalMk = 0, count = 0;
   const marks = { ...s.marks };
-  SUBJECTS.forEach(subj => {
+  const calcSubjects = [...new Set([...SUBJECTS, ...Object.keys(marks || {})])];
+
+  calcSubjects.forEach(subj => {
     const m = marks[subj] || {};
+    if (!marks[subj]) marks[subj] = {};
     const bot = parseFloat(m.botMk) || 0;
     const mt  = parseFloat(m.mtMk)  || 0;
     const eot = parseFloat(m.eotMk) || 0;
+    const isNonGraded = NON_GRADED_SUBJECTS.has(normalizeSubject(subj));
+
+    // Clear stale grade/agg fields on every recalculation.
+    delete marks[subj].botGrade;
+    delete marks[subj].botAgg;
+    delete marks[subj].mtGrade;
+    delete marks[subj].mtAgg;
+    delete marks[subj].eotGrade;
+    delete marks[subj].eotAgg;
+
+    if (isNonGraded) return;
 
     if (bot > 0) { marks[subj].botGrade = getGrade(bot); marks[subj].botAgg = getAgg(marks[subj].botGrade); }
     if (mt  > 0) { marks[subj].mtGrade  = getGrade(mt);  marks[subj].mtAgg  = getAgg(marks[subj].mtGrade);  }

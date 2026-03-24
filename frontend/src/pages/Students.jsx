@@ -1,11 +1,63 @@
 import React, { useEffect, useState, useRef } from "react";
 import { getStudents, deleteStudent, createStudent, updateStudent } from "../api";
 import ClassListDownloadBar from "./ClassListDownloadBar";
+import { getSubjectsForClass } from "./downloadClassList";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 const DIV_BG  = { "1":"#dcfce7","2":"#dbeafe","3":"#fef3c7","4":"#fce7f3","X":"#fee2e2" };
 const DIV_TXT = { "1":"#166534","2":"#1e40af","3":"#92400e","4":"#9d174d","X":"#991b1b" };
+
+const PRE_PRIMARY_CLASSES = ["BABY", "MIDDLE", "TOP"];
+const isPrePrimary = (cls) =>
+  PRE_PRIMARY_CLASSES.some((p) =>
+    (cls || "").toUpperCase().replace(/[-_]/g, " ").trim() === p
+  );
+
+function primaryAutoComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "AVOID MISSING EXAMS";
+  if (m >= 95) return "EXCELLENT";
+  if (m >= 80) return "V. GOOD";
+  if (m >= 70) return "GOOD";
+  if (m >= 65) return "Q.GOOD";
+  if (m >= 60) return "F.GOOD";
+  if (m >= 55) return "TRIED";
+  if (m >= 50) return "FAIRLY TRIED";
+  if (m >= 45) return "WORK HARDER";
+  return "IMPROVE";
+}
+
+function prePrimaryAutoComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "AVOID MISSING EXAMS";
+  if (m >= 95) return "EXCELLENT";
+  if (m >= 90) return "V. GOOD";
+  if (m >= 80) return "GOOD";
+  if (m >= 75) return "Q.GOOD";
+  if (m >= 70) return "F.GOOD";
+  if (m >= 60) return "GOOD TRIAL";
+  if (m >= 55) return "FAIR TRIAL";
+  if (m >= 50) return "TRIED";
+  return "IMPROVE";
+}
+
+const autoSubjectComment = (studentClass, mk) =>
+  isPrePrimary(studentClass) ? prePrimaryAutoComment(mk) : primaryAutoComment(mk);
+
+function divisionAutoComment(division) {
+  const d = (division || "").toString().toUpperCase().replace(/^DIV\.?\s*/, "").trim();
+  return (
+    {
+      "1": "PROMISING RESULTS. KEEP IT UP",
+      "2": "WORK HARDER FOR DIV. I",
+      "3": "DOUBLE YOUR EFFORT FOR BETTER RESULTS",
+      "4": "MORE EFFORT IS STILL NEEDED IN ALL SUBJECTS",
+      U: "A LOT IS STILL NEEDED IN ALL LEARNING AREAS",
+      X: "AVOID MISSING EXAMS",
+    }[d] || ""
+  );
+}
 
 // ── Compress image helper ──────────────────────────────────
 function compressImage(file, callback) {
@@ -226,7 +278,7 @@ function ViewModal({ student, onClose, onEdit, onPhotoSave }) {
           <div>
             <div style={{ fontSize: 18, fontWeight: 800, color: "#1a3a5c" }}>{localStudent.name}</div>
             <div style={{ fontSize: 12, color: "#6b7e96", marginTop: 2 }}>
-              {localStudent.class} &nbsp;·&nbsp; {localStudent.sex === "M" ? "Male" : "Female"} &nbsp;·&nbsp; {localStudent.house || "No house"} &nbsp;·&nbsp; ID: {localStudent.studentId || "—"}
+              {localStudent.class} &nbsp;·&nbsp; {localStudent.sex === "M" ? "Male" : "Female"} &nbsp;·&nbsp; {localStudent.house || "No house"} &nbsp;·&nbsp; ID: {localStudent.studentId || "—"} &nbsp;·&nbsp; LIN: {localStudent.conduct?.lin || "—"}
             </div>
             <div style={{ marginTop: 6, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <DivBadge div={localStudent._calc?.division} />
@@ -264,7 +316,7 @@ function ViewModal({ student, onClose, onEdit, onPhotoSave }) {
                       <td style={{ ...td, textAlign: "center" }}>{m.botMk || "—"}</td>
                       <td style={{ ...td, textAlign: "center" }}>{m.mtMk  || "—"}</td>
                       <td style={{ ...td, textAlign: "center", fontWeight: 700, color: m.eotMk ? "#1a3a5c" : "#aab4c0" }}>{m.eotMk || "—"}</td>
-                      <td style={{ ...td, fontSize: 12, color: "#6b7e96" }}>{m.comment || "—"}</td>
+                      <td style={{ ...td, fontSize: 12, color: "#6b7e96" }}>{m.comment || autoSubjectComment(localStudent.class, m.eotMk)}</td>
                       <td style={{ ...td, textAlign: "center", fontSize: 12 }}>{m.initials || "—"}</td>
                     </tr>
                   );
@@ -274,8 +326,8 @@ function ViewModal({ student, onClose, onEdit, onPhotoSave }) {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
             {[
-              { label: "Class Teacher says", value: localStudent.ctComment || "—" },
-              { label: "Head Teacher says",  value: localStudent.htComment || "—" },
+              { label: "Class Teacher says", value: localStudent.ctComment || divisionAutoComment(localStudent._calc?.division) || "—" },
+              { label: "Head Teacher says",  value: localStudent.htComment || divisionAutoComment(localStudent._calc?.division) || "—" },
               { label: "Conduct report",     value: localStudent.conduct?.punctuality || "—" },
             ].map(({ label, value }) => (
               <div key={label} style={{ background: "#f8fafd", border: "1px solid #d1dbe8", borderRadius: 8, padding: "12px 14px" }}>
@@ -316,6 +368,15 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
         <label style={lbl}>Student ID / SchPay Number</label>
         <input value={student.studentId || ""} onChange={e => onExtra("studentId", e.target.value)} style={inp} placeholder="e.g. 1009022454" />
       </div>
+      <div style={{ marginBottom: 16, maxWidth: 320 }}>
+        <label style={lbl}>LIN</label>
+        <input
+          value={student.conduct?.lin || ""}
+          onChange={e => onConduct("lin", e.target.value)}
+          style={inp}
+          placeholder="e.g. LIN-001"
+        />
+      </div>
 
       <div style={{ overflowX: "auto", marginBottom: 20 }}>
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
@@ -337,11 +398,12 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
                   </td>
                 ))}
                 <td style={td}>
-                  <select value={student.marks?.[subj]?.comment ?? ""} onChange={e => onChange(subj, "comment", e.target.value)}
-                    style={{ padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 12, minWidth: 100 }}>
-                    <option value="">—</option>
-                    {["Excellent","V.Good","Good","Tried","Fair","Poor"].map(c => <option key={c}>{c}</option>)}
-                  </select>
+                  <input
+                    value={student.marks?.[subj]?.comment ?? autoSubjectComment(student.class, student.marks?.[subj]?.eotMk)}
+                    onChange={e => onChange(subj, "comment", e.target.value)}
+                    style={{ width: 140, padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 12 }}
+                    placeholder="Auto from mark"
+                  />
                 </td>
                 <td style={td}>
                   <input value={student.marks?.[subj]?.initials ?? ""} onChange={e => onChange(subj, "initials", e.target.value)}
@@ -399,9 +461,8 @@ export default function Students() {
   const [showForm,      setShowForm]      = useState(false);
   const [viewStudent,   setViewStudent]   = useState(null);
   const [editStudent,   setEditStudent]   = useState(null);
-  const [subjects,      setSubjects]      = useState([]);
   const [settings,      setSettings]      = useState({});
-  const [form,          setForm]          = useState({ name: "", class: "", sex: "M", house: "", studentId: "" });
+  const [form,          setForm]          = useState({ name: "", class: "", sex: "M", house: "", studentId: "", lin: "" });
   const [photoPreview,  setPhotoPreview]  = useState(null);
   const [photoBase64,   setPhotoBase64]   = useState("");
   const [saving,        setSaving]        = useState(false);
@@ -423,10 +484,6 @@ export default function Students() {
     });
 
   useEffect(() => { load(); }, [search, cls]);
-
-  useEffect(() => {
-    fetch(`${BASE}/api/subjects`).then(r => r.json()).then(setSubjects);
-  }, []);
 
   // Load school settings (for ClassListDownloadBar)
   useEffect(() => {
@@ -500,7 +557,7 @@ export default function Students() {
   };
 
   const resetForm = () => {
-    setForm({ name: "", class: "", sex: "M", house: "", studentId: "" });
+    setForm({ name: "", class: "", sex: "M", house: "", studentId: "", lin: "" });
     setPhotoPreview(null); setPhotoBase64(""); setShowForm(false);
   };
 
@@ -508,7 +565,15 @@ export default function Students() {
     if (!form.name.trim()) return alert("Please enter the student's full name.");
     if (!form.class.trim()) return alert("Please enter the student's class.");
     setSaving(true);
-    await createStudent({ ...form, photoBase64, marks: {}, ctComment: "", htComment: "", ctInitials: "", conduct: {} });
+    await createStudent({
+      ...form,
+      photoBase64,
+      marks: {},
+      ctComment: "",
+      htComment: "",
+      ctInitials: "",
+      conduct: { lin: form.lin || "" },
+    });
     setSaving(false);
     showToast(`✅ ${form.name} added successfully!`, "success");
     resetForm(); load();
@@ -540,6 +605,19 @@ export default function Students() {
   };
 
   const hasMarks = s => Object.values(s.marks || {}).some(v => v?.botMk || v?.mtMk || v?.eotMk);
+  const getStudentSubjects = (student) => {
+    const classSubjects = getSubjectsForClass(student?.class || "", settings) || [];
+    const existingMarksSubjects = Object.entries(student?.marks || {})
+      .filter(([, m]) => {
+        if (!m || typeof m !== "object") return false;
+        return ["botMk", "mtMk", "eotMk", "comment", "initials"].some((k) => {
+          const v = m[k];
+          return v !== undefined && v !== null && v !== "";
+        });
+      })
+      .map(([subj]) => subj);
+    return [...new Set([...classSubjects, ...existingMarksSubjects])];
+  };
   const allSelected  = students.length > 0 && selected.size === students.length;
   const someSelected = selected.size > 0 && selected.size < students.length;
 
@@ -604,6 +682,7 @@ export default function Students() {
               <div><label style={lbl}>Sex</label><select value={form.sex} onChange={e => setForm(f => ({ ...f, sex: e.target.value }))} style={inp}><option value="M">Male</option><option value="F">Female</option></select></div>
               <div><label style={lbl}>House</label><input value={form.house} onChange={e => setForm(f => ({ ...f, house: e.target.value }))} style={inp} placeholder="e.g. Nile" /></div>
               <div style={{ gridColumn: "1 / -1" }}><label style={lbl}>Student ID / SchPay Number</label><input value={form.studentId} onChange={e => setForm(f => ({ ...f, studentId: e.target.value }))} style={inp} placeholder="e.g. 1009022454" /></div>
+              <div style={{ gridColumn: "1 / -1" }}><label style={lbl}>LIN</label><input value={form.lin} onChange={e => setForm(f => ({ ...f, lin: e.target.value }))} style={inp} placeholder="e.g. LIN-001" /></div>
             </div>
           </div>
           <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
@@ -621,7 +700,7 @@ export default function Students() {
 
       {/* Edit marks modal */}
       {editStudent && (
-        <EditModal student={editStudent} subjects={subjects} saving={saving}
+        <EditModal student={editStudent} subjects={getStudentSubjects(editStudent)} saving={saving}
           onSave={saveMarks} onClose={() => setEditStudent(null)}
           onChange={setMark} onExtra={setExtra} onConduct={setConduct}
           onPhotoChange={setEditPhoto} />
@@ -691,7 +770,7 @@ export default function Students() {
                   <input type="checkbox" checked={allSelected} ref={el => { if (el) el.indeterminate = someSelected; }}
                     onChange={toggleSelectAll} style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#2563a8" }} title={allSelected ? "Deselect all" : "Select all"} />
                 </th>
-                {["#","Student","Class","Sex","House","ID / SchPay","Average","Division","Position","Actions"].map(h => <th key={h} style={th}>{h}</th>)}
+                {["#","Student","Class","Sex","House","ID / SchPay / LIN","Average","Division","Position","Actions"].map(h => <th key={h} style={th}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -723,7 +802,10 @@ export default function Students() {
                     <td style={td}>{s.class || "—"}</td>
                     <td style={{ ...td, color: "#6b7e96" }}>{s.sex === "M" ? "Male" : s.sex === "F" ? "Female" : "—"}</td>
                     <td style={{ ...td, color: "#6b7e96" }}>{s.house || "—"}</td>
-                    <td style={{ ...td, fontSize: 11, color: "#6b7e96", fontFamily: "monospace" }}>{s.studentId || "—"}</td>
+                    <td style={{ ...td, fontSize: 11, color: "#6b7e96", fontFamily: "monospace" }}>
+                      <div>{s.studentId || "—"}</div>
+                      <div style={{ fontSize: 10, color: "#94a3b8" }}>LIN: {s.conduct?.lin || "—"}</div>
+                    </td>
                     <td style={{ ...td, textAlign: "center", fontWeight: 700, color: "#1a3a5c" }}>{s._calc?.average ?? "—"}</td>
                     <td style={{ ...td, textAlign: "center" }}><DivBadge div={s._calc?.division} /></td>
                     <td style={{ ...td, textAlign: "center", color: "#6b7e96" }}>{s._calc?.position ? `${s._calc.position} / ${s._calc.outOf}` : "—"}</td>

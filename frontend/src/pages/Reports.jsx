@@ -67,6 +67,48 @@ function prePrimaryGrade(mk) {
   return "F";
 }
 
+function primaryAutoComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "AVOID MISSING EXAMS";
+  if (m >= 95) return "EXCELLENT";
+  if (m >= 80) return "V. GOOD";
+  if (m >= 70) return "GOOD";
+  if (m >= 65) return "Q.GOOD";
+  if (m >= 60) return "F.GOOD";
+  if (m >= 55) return "TRIED";
+  if (m >= 50) return "FAIRLY TRIED";
+  if (m >= 45) return "WORK HARDER";
+  return "IMPROVE";
+}
+
+function prePrimaryAutoComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "AVOID MISSING EXAMS";
+  if (m >= 95) return "EXCELLENT";
+  if (m >= 90) return "V. GOOD";
+  if (m >= 80) return "GOOD";
+  if (m >= 75) return "Q.GOOD";
+  if (m >= 70) return "F.GOOD";
+  if (m >= 60) return "GOOD TRIAL";
+  if (m >= 55) return "FAIR TRIAL";
+  if (m >= 50) return "TRIED";
+  return "IMPROVE";
+}
+
+function divisionAutoComment(division) {
+  const d = (division || "").toString().toUpperCase().replace(/^DIV\.?\s*/, "").trim();
+  return (
+    {
+      "1": "PROMISING RESULTS. KEEP IT UP",
+      "2": "WORK HARDER FOR DIV. I",
+      "3": "DOUBLE YOUR EFFORT FOR BETTER RESULTS",
+      "4": "MORE EFFORT IS STILL NEEDED IN ALL SUBJECTS",
+      U: "A LOT IS STILL NEEDED IN ALL LEARNING AREAS",
+      X: "AVOID MISSING EXAMS",
+    }[d] || ""
+  );
+}
+
 // ── PRIMARY REPORT CARD ────────────────────────────────────
 const ReportCard = memo(function ReportCard({ s, settings }) {
   const subjects = settings.subjects || [];
@@ -147,7 +189,7 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
                 <td style={TD("center")}>{r.eotMk || ""}</td><td style={TD("center")}>{r.eotAgg || ""}</td>
                 <td style={TD("center", false, true)}>{r.eotMk  || ""}</td>
                 <td style={TD("center", false, true)}>{r.eotAgg || ""}</td>
-                <td style={TD("left")}>{r.comment  || ""}</td>
+                <td style={TD("left")}>{r.comment || primaryAutoComment(r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
             ))}
@@ -202,7 +244,7 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
         <div style={{ border: B, padding: "2mm 3mm", marginBottom: "2mm", fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, marginBottom: "1mm" }}>Class Teacher's Comments</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.ctComment || ""}</div>
+            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.ctComment || divisionAutoComment(s._calc?.division)}</div>
             <div style={{ textAlign: "center", marginLeft: "4mm", flexShrink: 0 }}>
               <div style={{ fontSize: "7.5pt", marginBottom: "1mm" }}>Signature</div>
               <div style={{ borderBottom: "1px solid #555", width: "30mm" }}></div>
@@ -212,7 +254,7 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
         <div style={{ border: B, padding: "2mm 3mm", marginBottom: "3mm", fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, marginBottom: "1mm" }}>Head Teacher's Comments</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || ""}</div>
+            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || divisionAutoComment(s._calc?.division)}</div>
             <div style={{ textAlign: "center", marginLeft: "4mm", flexShrink: 0 }}>
               <div style={{ fontSize: "7.5pt", marginBottom: "1mm" }}>Signature</div>
               <div style={{ borderBottom: "1px solid #555", width: "30mm" }}></div>
@@ -306,7 +348,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
                 <td style={TD("center")}>{r.mtMk  || ""}</td><td style={TD("center", false, true)}>{prePrimaryGrade(r.mtMk)}</td>
                 <td style={TD("center")}>{r.eotMk || ""}</td><td style={TD("center", false, true)}>{prePrimaryGrade(r.eotMk)}</td>
                 <td style={TD("center")}>{r.eotMk || ""}</td><td style={TD("center", false, true)}>{prePrimaryGrade(r.eotMk)}</td>
-                <td style={TD("left")}>{r.comment  || ""}</td>
+                <td style={TD("left")}>{r.comment || prePrimaryAutoComment(r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
             ))}
@@ -333,7 +375,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
         <div style={{ border: B, padding: "2mm 3mm", marginBottom: "2mm", fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, marginBottom: "1mm" }}>Class Teacher's Comments</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.ctComment || ""}</div>
+            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.ctComment || divisionAutoComment(s._calc?.division)}</div>
             <div style={{ textAlign: "center", marginLeft: "4mm", flexShrink: 0 }}>
               <div style={{ fontSize: "7.5pt", marginBottom: "1mm" }}>Signature</div>
               <div style={{ borderBottom: "1px solid #555", width: "30mm" }}></div>
@@ -343,7 +385,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
         <div style={{ border: B, padding: "2mm 3mm", marginBottom: "3mm", fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, marginBottom: "1mm" }}>Head Teacher's Comments</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || ""}</div>
+            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || divisionAutoComment(s._calc?.division)}</div>
             <div style={{ textAlign: "center", marginLeft: "4mm", flexShrink: 0 }}>
               <div style={{ fontSize: "7.5pt", marginBottom: "1mm" }}>Signature</div>
               <div style={{ borderBottom: "1px solid #555", width: "30mm" }}></div>
@@ -597,39 +639,191 @@ export default function Reports() {
   const clearPreview  = useCallback(() => { setPreview([]); setPreviewPage(0); }, []);
 
   // ── Batch import ───────────────────────────────────────
+const normalizeHeader = (key) =>
+  (key || "")
+    .toString()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+const isNumericLike = (value) => {
+  const str = (value ?? "").toString().trim();
+  if (!str) return false;
+  return /^[\d.\-]+$/.test(str);
+};
+
+const pickRowValue = (row, preferredKey, aliases = []) => {
+  if (!row || typeof row !== "object") return "";
+
+  // Prefer explicitly mapped key first (manual/auto mapping).
+  if (preferredKey && row[preferredKey] != null && row[preferredKey] !== "") {
+    return row[preferredKey];
+  }
+
+  const aliasSet = new Set(aliases.map(normalizeHeader));
+  for (const [k, v] of Object.entries(row)) {
+    if (!aliasSet.has(normalizeHeader(k))) continue;
+    if (v == null || v === "") continue;
+    return v;
+  }
+  return "";
+};
+
+const pickStudentName = (row, preferredKey) => {
+  const aliases = ["name", "student name", "full name", "pupil name", "learner name"];
+  const preferred = pickRowValue(row, preferredKey, aliases);
+  const preferredStr = (preferred ?? "").toString().trim();
+
+  // Some sheets map to numbering columns (No., Index) by mistake.
+  // If mapped value is numeric-only, fall back to a text-like name column.
+  if (preferredStr && !isNumericLike(preferredStr)) return preferredStr;
+
+  const aliasSet = new Set(aliases.map(normalizeHeader));
+  for (const [k, v] of Object.entries(row || {})) {
+    if (!aliasSet.has(normalizeHeader(k))) continue;
+    const text = (v ?? "").toString().trim();
+    if (!text || isNumericLike(text)) continue;
+    return text;
+  }
+
+  return preferredStr;
+};
+
+const scoreNameColumn = (rows, key) => {
+  if (!key) return 0;
+  let textLike = 0;
+  let nonEmpty = 0;
+  const sample = rows.slice(0, 200);
+  for (const row of sample) {
+    const value = (row?.[key] ?? "").toString().trim();
+    if (!value) continue;
+    nonEmpty += 1;
+    if (!isNumericLike(value) && value.length >= 2) textLike += 1;
+  }
+  if (!nonEmpty) return 0;
+  return textLike / nonEmpty;
+};
+
+const chooseBestNameKey = (rows, headers, preferredKey) => {
+  const aliases = new Set(["name", "student name", "full name", "pupil name", "learner name"]);
+  const aliasHeaders = headers.filter((h) => aliases.has(normalizeHeader(h)));
+  const candidates = [...new Set([preferredKey, ...aliasHeaders].filter(Boolean))];
+  if (!candidates.length) return preferredKey || "";
+
+  let bestKey = candidates[0];
+  let bestScore = -1;
+  for (const key of candidates) {
+    const score = scoreNameColumn(rows, key);
+    if (score > bestScore) {
+      bestScore = score;
+      bestKey = key;
+    }
+  }
+  return bestKey;
+};
+
+const cellText = (value) => (value ?? "").toString().trim();
+
+const detectHeaderRowInfo = (matrix) => {
+  const nameAliases = new Set(["name", "student name", "full name", "pupil name", "learner name"]);
+  const sexAliases = new Set(["sex", "gender", "m/f"]);
+  const classAliases = new Set(["class", "grade"]);
+  const houseAliases = new Set(["house"]);
+
+  for (let r = 0; r < Math.min(matrix.length, 20); r++) {
+    const row = matrix[r] || [];
+    let nameIdx = -1;
+    let sexIdx = -1;
+    let classIdx = -1;
+    let houseIdx = -1;
+
+    row.forEach((cell, i) => {
+      const n = normalizeHeader(cellText(cell));
+      if (nameIdx < 0 && nameAliases.has(n)) nameIdx = i;
+      if (sexIdx < 0 && sexAliases.has(n)) sexIdx = i;
+      if (classIdx < 0 && classAliases.has(n)) classIdx = i;
+      if (houseIdx < 0 && houseAliases.has(n)) houseIdx = i;
+    });
+
+    if (nameIdx >= 0) {
+      return { rowIdx: r, nameIdx, sexIdx, classIdx, houseIdx };
+    }
+  }
+  return null;
+};
+
+const parseSheetRows = (ws, sheetName) => {
+  const matrix = XLSX.utils.sheet_to_json(ws, { defval: "", header: 1, raw: false });
+  const info = detectHeaderRowInfo(matrix);
+
+  if (!info) return [];
+
+  const parsed = [];
+  for (let r = info.rowIdx + 1; r < matrix.length; r++) {
+    const row = matrix[r] || [];
+    const name = cellText(row[info.nameIdx]);
+    if (!name) continue;
+    if (isNumericLike(name)) continue;
+
+    parsed.push({
+      Name: name,
+      Sex: info.sexIdx >= 0 ? cellText(row[info.sexIdx]) : "",
+      Class: info.classIdx >= 0 ? cellText(row[info.classIdx]) : "",
+      House: info.houseIdx >= 0 ? cellText(row[info.houseIdx]) : "",
+      __sheetClass: cellText(sheetName),
+    });
+  }
+
+  return parsed;
+};
+
 const confirmImport = useCallback(async (overrideMapping, overrideRows) => {
   const activeMapping = overrideMapping ?? mapping;
   const activeRows    = overrideRows    ?? xlsRows;
 
   if (!activeMapping.name) return alert("Map the Name column first.");
 
-  const existingNames = new Set(students.map(s => (s.name || "").toLowerCase().trim()));
+  const normalizeClassCode = (value) =>
+    (value || "")
+      .toString()
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, " ");
+
+  const existingKeys = new Set(
+    students.map(s => `${(s.name || "").toLowerCase().trim()}||${normalizeClassCode(s.class)}`)
+  );
 
   const toImport = [];
   let skipped = 0;
 
   for (const row of activeRows) {
-    const name = (row[activeMapping.name] || "").toString().trim();
+    const name = pickStudentName(row, activeMapping.name);
     if (!name) continue;
 
-    if (existingNames.has(name.toLowerCase())) {
+    const cls = (
+      pickRowValue(row, activeMapping.class, ["class", "grade"]) ||
+      row["__sheetClass"] ||
+      ""
+    ).toString().trim().toUpperCase();
+
+    const dedupeKey = `${name.toLowerCase()}||${normalizeClassCode(cls)}`;
+    if (existingKeys.has(dedupeKey)) {
       skipped++;
       continue;
     }
 
-    existingNames.add(name.toLowerCase());
+    existingKeys.add(dedupeKey);
 
     toImport.push({
       name,
 
-      // ✅ FIXED CLASS HANDLING (DO NOT TOUCH ANYTHING ELSE)
-    class: (
-  row[activeMapping.class] ||
-  row["__sheetClass"] ||
-  ""
-).toString().trim().toUpperCase(),
-      sex:   (row[activeMapping.sex]   || "M").toString().trim(),
-      house: (row[activeMapping.house] || "").toString().trim(),
+      class: cls,
+      sex: (
+        pickRowValue(row, activeMapping.sex, ["sex", "gender", "m/f"]) ||
+        "M"
+      ).toString().trim(),
+      house: pickRowValue(row, activeMapping.house, ["house"]).toString().trim(),
     });
   }
 
@@ -699,8 +893,15 @@ const handleFile = useCallback((e) => {
 
     for (const sheetName of wb.SheetNames) {
       const ws = wb.Sheets[sheetName];
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      const parsedRows = parseSheetRows(ws, sheetName);
 
+      if (parsedRows.length > 0) {
+        allData.push(...parsedRows);
+        continue;
+      }
+
+      // Fallback for regular tables where header row is already row 1.
+      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
       rows.forEach(row => {
         const cls =
           row["class"] ||
@@ -709,13 +910,10 @@ const handleFile = useCallback((e) => {
           row["grade"] ||
           row["Grade"] ||
           row["GRADE"];
-
-        // ✅ FIX: always fallback to sheet name if class missing or empty
         if (!cls || cls.toString().trim() === "") {
           row["__sheetClass"] = sheetName.trim();
         }
       });
-
       allData.push(...rows);
     }
 
@@ -734,6 +932,9 @@ const handleFile = useCallback((e) => {
       sex:   detect(["sex", "gender", "m/f"]),
       house: detect(["house"]),
     };
+
+    // Guard against wrong "name" mapping to numeric columns (e.g. No./Index).
+    autoMap.name = chooseBestNameKey(allData, headers, autoMap.name);
 
     if (!autoMap.name) {
       setXlsRows(allData);
@@ -979,7 +1180,7 @@ const handleFile = useCallback((e) => {
                   </div>
                 ))}
                 <div style={{ marginTop: 14, padding: "10px 12px", background: "#fef3c7", borderRadius: 6, fontSize: 12, color: "#92400e", border: "1px solid #fde68a" }}>
-                  ⚠️ Duplicate names (case-insensitive) are skipped automatically.
+                  ⚠️ Duplicates are skipped by Name + Class (case-insensitive).
                 </div>
               </div>
             </div>
