@@ -5,17 +5,117 @@ const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 const DIV_BG  = { "1":"#dcfce7","2":"#dbeafe","3":"#fef3c7","4":"#fce7f3","X":"#fee2e2" };
 const DIV_TXT = { "1":"#166534","2":"#1e40af","3":"#92400e","4":"#9d174d","X":"#991b1b" };
-const DIV_BAR = { "1":"#16a34a","2":"#2563eb","3":"#d97706","4":"#db2777","X":"#dc2626" };
 
-// ── Helpers ────────────────────────────────────────────────
+// ── Compress image helper ──────────────────────────────────
+function compressImage(file, callback) {
+  const reader = new FileReader();
+  reader.onload = (evt) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const MAX = 400;
+      let w = img.width, h = img.height;
+      if (w > h && w > MAX) { h = (h * MAX) / w; w = MAX; }
+      else if (h > MAX) { w = (w * MAX) / h; h = MAX; }
+      canvas.width = w; canvas.height = h;
+      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+      callback(canvas.toDataURL("image/jpeg", 0.75));
+    };
+    img.src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ── Editable Avatar ────────────────────────────────────────
+// Shows the photo (or initials) with a hover overlay to change/remove it.
+// onPhotoChange(base64orNull) is called when user picks or removes a photo.
+function EditableAvatar({ student, onPhotoChange, size = "md" }) {
+  const fileRef = useRef();
+  const w = size === "lg" ? 72 : 40;
+  const h = size === "lg" ? 88 : 48;
+  const fontSize = size === "lg" ? 20 : 14;
+
+  const initials = (student.name || "?").split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+  const colors   = ["#dbeafe","#dcfce7","#fef3c7","#fce7f3","#ede9fe"];
+  const txts     = ["#1e40af","#166534","#92400e","#6b21a8","#9d174d"];
+  const idx      = (student.name || "").charCodeAt(0) % colors.length;
+
+  const handleFile = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    compressImage(file, (b64) => onPhotoChange(b64));
+    e.target.value = "";
+  };
+
+  return (
+    <div style={{ position: "relative", width: w, flexShrink: 0 }}>
+      {/* The avatar itself */}
+      {student.photoUrl ? (
+        <img
+          src={student.photoUrl}
+          alt={student.name}
+          style={{ width: w, height: h, objectFit: "cover", borderRadius: 8, border: "1.5px solid #d1dbe8", display: "block" }}
+        />
+      ) : (
+        <div style={{ width: w, height: h, borderRadius: 8, background: colors[idx], display: "flex", alignItems: "center", justifyContent: "center", fontSize, fontWeight: 800, color: txts[idx], border: "1.5px solid #d1dbe8" }}>
+          {initials}
+        </div>
+      )}
+
+      {/* Hover overlay — camera icon */}
+      <div
+        onClick={() => fileRef.current.click()}
+        title="Click to change photo"
+        style={{
+          position: "absolute", inset: 0, borderRadius: 8,
+          background: "rgba(0,0,0,0)", display: "flex", flexDirection: "column",
+          alignItems: "center", justifyContent: "center", cursor: "pointer",
+          transition: "background 0.15s",
+        }}
+        onMouseEnter={e => {
+          e.currentTarget.style.background = "rgba(0,0,0,0.52)";
+          e.currentTarget.querySelector(".cam-label").style.opacity = "1";
+        }}
+        onMouseLeave={e => {
+          e.currentTarget.style.background = "rgba(0,0,0,0)";
+          e.currentTarget.querySelector(".cam-label").style.opacity = "0";
+        }}
+      >
+        <span className="cam-label" style={{ opacity: 0, transition: "opacity 0.15s", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, pointerEvents: "none" }}>
+          <span style={{ fontSize: size === "lg" ? 18 : 14 }}>📷</span>
+          <span style={{ fontSize: 9, fontWeight: 700, color: "#fff", letterSpacing: "0.3px", textTransform: "uppercase" }}>Change</span>
+        </span>
+      </div>
+
+      {/* Remove button — only if photo exists */}
+      {student.photoUrl && (
+        <button
+          onClick={e => { e.stopPropagation(); onPhotoChange(null); }}
+          title="Remove photo"
+          style={{
+            position: "absolute", top: -6, right: -6,
+            width: 18, height: 18, borderRadius: "50%",
+            background: "#ef4444", color: "#fff", border: "2px solid #fff",
+            fontSize: 9, fontWeight: 900, cursor: "pointer",
+            display: "flex", alignItems: "center", justifyContent: "center",
+            lineHeight: 1, padding: 0,
+          }}
+        >
+          ✕
+        </button>
+      )}
+
+      <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handleFile} />
+    </div>
+  );
+}
+
+// ── Read-only Avatar (table rows) ──────────────────────────
 function Avatar({ student }) {
   if (student.photoUrl) {
     return (
-      <img
-        src={student.photoUrl}
-        alt={student.name}
-        style={{ width: 40, height: 48, objectFit: "cover", borderRadius: 6, border: "1.5px solid #d1dbe8", display: "block" }}
-      />
+      <img src={student.photoUrl} alt={student.name}
+        style={{ width: 40, height: 48, objectFit: "cover", borderRadius: 6, border: "1.5px solid #d1dbe8", display: "block" }} />
     );
   }
   const initials = (student.name || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
@@ -38,25 +138,112 @@ function DivBadge({ div }) {
   );
 }
 
+// ── Bulk Delete Confirmation Dialog ───────────────────────
+function DeleteConfirmDialog({ count, names, onConfirm, onCancel, deleting }) {
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(10,20,40,0.55)", zIndex: 1100, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}
+      onClick={e => { if (e.target === e.currentTarget && !deleting) onCancel(); }}>
+      <div style={{ background: "#fff", borderRadius: 16, width: "min(480px, 96vw)", padding: 28, boxShadow: "0 16px 56px rgba(0,0,0,0.28)", animation: "popIn 0.15s ease" }}>
+        <style>{`@keyframes popIn { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }`}</style>
+        <div style={{ display: "flex", gap: 14, alignItems: "flex-start", marginBottom: 16 }}>
+          <div style={{ width: 44, height: 44, borderRadius: 12, background: "#fee2e2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0 }}>🗑️</div>
+          <div>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#1a2535", marginBottom: 4 }}>Delete {count} student{count !== 1 ? "s" : ""}?</div>
+            <div style={{ fontSize: 13, color: "#6b7e96", lineHeight: 1.5 }}>This action <strong style={{ color: "#991b1b" }}>cannot be undone</strong>. All marks, comments, and data for {count === 1 ? "this student" : "these students"} will be permanently removed.</div>
+          </div>
+        </div>
+        {names.length > 0 && (
+          <div style={{ background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "10px 14px", marginBottom: 20 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#991b1b", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 7 }}>Students to be deleted</div>
+            {names.slice(0, 5).map((name, i) => (
+              <div key={i} style={{ display: "flex", alignItems: "center", gap: 7, padding: "3px 0", borderBottom: i < Math.min(names.length, 5) - 1 ? "1px solid #fee2e2" : "none" }}>
+                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "#f87171", flexShrink: 0, display: "inline-block" }} />
+                <span style={{ fontSize: 13, color: "#1a2535", fontWeight: 600 }}>{name}</span>
+              </div>
+            ))}
+            {names.length > 5 && <div style={{ fontSize: 12, color: "#991b1b", marginTop: 6, fontStyle: "italic" }}>…and {names.length - 5} more</div>}
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+          <button onClick={onCancel} disabled={deleting} style={{ padding: "9px 20px", background: "transparent", border: "1.5px solid #d1dbe8", borderRadius: 8, fontSize: 13, fontWeight: 600, color: "#1a2535", cursor: deleting ? "not-allowed" : "pointer", opacity: deleting ? 0.5 : 1 }}>Cancel</button>
+          <button onClick={onConfirm} disabled={deleting} style={{ padding: "9px 22px", background: deleting ? "#fca5a5" : "#ef4444", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: deleting ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 8, minWidth: 130, justifyContent: "center" }}>
+            {deleting ? (<><span style={{ width: 14, height: 14, border: "2px solid rgba(255,255,255,0.4)", borderTopColor: "#fff", borderRadius: "50%", display: "inline-block", animation: "spin 0.6s linear infinite" }} />Deleting…</>) : (<>🗑️ Yes, delete {count}</>)}
+          </button>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Floating Bulk Action Bar ───────────────────────────────
+function BulkBar({ count, onDelete, onClear, deleting }) {
+  return (
+    <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", zIndex: 800, display: "flex", alignItems: "center", gap: 12, background: "#1a3a5c", borderRadius: 14, padding: "12px 18px", boxShadow: "0 8px 32px rgba(26,58,92,0.38)", animation: "slideUp 0.2s ease", whiteSpace: "nowrap" }}>
+      <style>{`@keyframes slideUp { from { transform: translateX(-50%) translateY(20px); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }`}</style>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ background: "#2563a8", borderRadius: 8, padding: "4px 11px", fontSize: 13, fontWeight: 800, color: "#fff" }}>{count}</div>
+        <span style={{ color: "#cbd8e8", fontSize: 13, fontWeight: 600 }}>student{count !== 1 ? "s" : ""} selected</span>
+      </div>
+      <div style={{ width: 1, height: 22, background: "rgba(255,255,255,0.15)" }} />
+      <button onClick={onDelete} disabled={deleting} style={{ padding: "8px 18px", background: "#ef4444", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: deleting ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 6, opacity: deleting ? 0.7 : 1 }}
+        onMouseEnter={e => { if (!deleting) e.currentTarget.style.background = "#dc2626"; }}
+        onMouseLeave={e => { if (!deleting) e.currentTarget.style.background = "#ef4444"; }}>
+        🗑️ Delete selected
+      </button>
+      <button onClick={onClear} disabled={deleting} style={{ padding: "8px 14px", background: "transparent", color: "#93b3cf", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: deleting ? "not-allowed" : "pointer" }}
+        onMouseEnter={e => { e.currentTarget.style.color = "#fff"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.5)"; }}
+        onMouseLeave={e => { e.currentTarget.style.color = "#93b3cf"; e.currentTarget.style.borderColor = "rgba(255,255,255,0.2)"; }}>
+        ✕ Clear
+      </button>
+    </div>
+  );
+}
+
 // ── View Marks Modal ───────────────────────────────────────
-function ViewModal({ student, onClose, onEdit }) {
-  const marks    = student.marks || {};
+function ViewModal({ student, onClose, onEdit, onPhotoSave }) {
+  const [localStudent, setLocalStudent] = useState(student);
+  const [photoSaving,  setPhotoSaving]  = useState(false);
+  const marks    = localStudent.marks || {};
   const subjects = Object.keys(marks).filter(k => marks[k]?.botMk || marks[k]?.mtMk || marks[k]?.eotMk);
+
+  const handlePhotoChange = async (base64orNull) => {
+    setPhotoSaving(true);
+    const result = await onPhotoSave(localStudent.id, base64orNull);
+    // Update the local preview immediately; result may have the saved photoUrl
+    setLocalStudent(prev => ({
+      ...prev,
+      photoUrl: result?.photoUrl ?? (base64orNull || undefined),
+    }));
+    setPhotoSaving(false);
+  };
 
   return (
     <Overlay onClose={onClose}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          <Avatar student={student} />
+          {/* Editable avatar */}
+          <div style={{ position: "relative" }}>
+            <EditableAvatar student={localStudent} onPhotoChange={handlePhotoChange} size="lg" />
+            {photoSaving && (
+              <div style={{ position: "absolute", inset: 0, borderRadius: 8, background: "rgba(255,255,255,0.75)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <span style={{ width: 18, height: 18, border: "2.5px solid #d1dbe8", borderTopColor: "#2563a8", borderRadius: "50%", display: "inline-block", animation: "spin2 0.6s linear infinite" }} />
+                <style>{`@keyframes spin2 { to { transform: rotate(360deg); } }`}</style>
+              </div>
+            )}
+          </div>
           <div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: "#1a3a5c" }}>{student.name}</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#1a3a5c" }}>{localStudent.name}</div>
             <div style={{ fontSize: 12, color: "#6b7e96", marginTop: 2 }}>
-              {student.class} &nbsp;·&nbsp; {student.sex === "M" ? "Male" : "Female"} &nbsp;·&nbsp; {student.house || "No house"} &nbsp;·&nbsp; ID: {student.studentId || "—"}
+              {localStudent.class} &nbsp;·&nbsp; {localStudent.sex === "M" ? "Male" : "Female"} &nbsp;·&nbsp; {localStudent.house || "No house"} &nbsp;·&nbsp; ID: {localStudent.studentId || "—"}
             </div>
-            <div style={{ marginTop: 6, display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <DivBadge div={student._calc?.division} />
-              {student._calc?.average && <span style={{ fontSize: 12, color: "#6b7e96" }}>Avg: <strong style={{ color: "#1a3a5c" }}>{student._calc.average}</strong></span>}
-              {student._calc?.position && <span style={{ fontSize: 12, color: "#6b7e96" }}>Position: <strong style={{ color: "#1a3a5c" }}>{student._calc.position} / {student._calc.outOf}</strong></span>}
+            <div style={{ marginTop: 6, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <DivBadge div={localStudent._calc?.division} />
+              {localStudent._calc?.average && <span style={{ fontSize: 12, color: "#6b7e96" }}>Avg: <strong style={{ color: "#1a3a5c" }}>{localStudent._calc.average}</strong></span>}
+              {localStudent._calc?.position && <span style={{ fontSize: 12, color: "#6b7e96" }}>Position: <strong style={{ color: "#1a3a5c" }}>{localStudent._calc.position} / {localStudent._calc.outOf}</strong></span>}
+            </div>
+            <div style={{ fontSize: 10, color: "#aab4c0", marginTop: 5, fontStyle: "italic" }}>
+              📷 Hover the photo to change or remove it
             </div>
           </div>
         </div>
@@ -65,8 +252,7 @@ function ViewModal({ student, onClose, onEdit }) {
 
       {subjects.length === 0 ? (
         <div style={{ padding: "32px 0", textAlign: "center", color: "#6b7e96", fontSize: 14 }}>
-          No marks recorded yet.
-          <br /><br />
+          No marks recorded yet.<br /><br />
           <button onClick={onEdit} style={btnPrimary}>✏️ Enter Marks Now</button>
         </div>
       ) : (
@@ -75,9 +261,7 @@ function ViewModal({ student, onClose, onEdit }) {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
                 <tr style={{ background: "#f0f4f8" }}>
-                  {["Subject","BOT","MT","EOT","Comment","Initials"].map(h => (
-                    <th key={h} style={th}>{h}</th>
-                  ))}
+                  {["Subject","BOT","MT","EOT","Comment","Initials"].map(h => <th key={h} style={th}>{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -97,13 +281,11 @@ function ViewModal({ student, onClose, onEdit }) {
               </tbody>
             </table>
           </div>
-
-          {/* Summary row */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
             {[
-              { label: "Class Teacher says", value: student.ctComment || "—" },
-              { label: "Head Teacher says",  value: student.htComment || "—" },
-              { label: "Conduct report",     value: student.conduct?.punctuality || "—" },
+              { label: "Class Teacher says", value: localStudent.ctComment || "—" },
+              { label: "Head Teacher says",  value: localStudent.htComment || "—" },
+              { label: "Conduct report",     value: localStudent.conduct?.punctuality || "—" },
             ].map(({ label, value }) => (
               <div key={label} style={{ background: "#f8fafd", border: "1px solid #d1dbe8", borderRadius: 8, padding: "12px 14px" }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: "#6b7e96", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 5 }}>{label}</div>
@@ -111,7 +293,6 @@ function ViewModal({ student, onClose, onEdit }) {
               </div>
             ))}
           </div>
-
           <div style={{ display: "flex", gap: 10 }}>
             <button onClick={onEdit} style={btnPrimary}>✏️ Edit Marks</button>
             <button onClick={onClose} style={btnOutline}>Close</button>
@@ -123,12 +304,15 @@ function ViewModal({ student, onClose, onEdit }) {
 }
 
 // ── Edit Marks Modal ───────────────────────────────────────
-function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExtra, onConduct }) {
+function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExtra, onConduct, onPhotoChange }) {
   return (
     <Overlay onClose={onClose} wide>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          <Avatar student={student} />
+          <div>
+            <EditableAvatar student={student} onPhotoChange={onPhotoChange} size="lg" />
+            <div style={{ fontSize: 9, color: "#aab4c0", textAlign: "center", marginTop: 4, fontStyle: "italic" }}>hover to edit</div>
+          </div>
           <div>
             <div style={{ fontSize: 17, fontWeight: 800, color: "#1a3a5c" }}>✏️ Enter Marks — {student.name}</div>
             <div style={{ fontSize: 12, color: "#6b7e96", marginTop: 2 }}>{student.class} · {student.sex} · ID: {student.studentId || "—"}</div>
@@ -146,9 +330,7 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
           <thead>
             <tr style={{ background: "#f0f4f8" }}>
-              {["Subject","BOT Mark","MT Mark","EOT Mark","Comment","Initials"].map(h => (
-                <th key={h} style={th}>{h}</th>
-              ))}
+              {["Subject","BOT Mark","MT Mark","EOT Mark","Comment","Initials"].map(h => <th key={h} style={th}>{h}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -157,33 +339,23 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
                 <td style={{ ...td, fontWeight: 700, color: "#1a3a5c", minWidth: 150 }}>{subj}</td>
                 {["botMk","mtMk","eotMk"].map(key => (
                   <td key={key} style={td}>
-                    <input
-                      type="number" min="0" max="100"
-                      value={student.marks?.[subj]?.[key] ?? ""}
+                    <input type="number" min="0" max="100" value={student.marks?.[subj]?.[key] ?? ""}
                       onChange={e => onChange(subj, key, e.target.value)}
                       style={{ width: 72, padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 13, textAlign: "center" }}
-                      placeholder="0–100"
-                    />
+                      placeholder="0–100" />
                   </td>
                 ))}
                 <td style={td}>
-                  <select
-                    value={student.marks?.[subj]?.comment ?? ""}
-                    onChange={e => onChange(subj, "comment", e.target.value)}
-                    style={{ padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 12, minWidth: 100 }}
-                  >
+                  <select value={student.marks?.[subj]?.comment ?? ""} onChange={e => onChange(subj, "comment", e.target.value)}
+                    style={{ padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 12, minWidth: 100 }}>
                     <option value="">—</option>
                     {["Excellent","V.Good","Good","Tried","Fair","Poor"].map(c => <option key={c}>{c}</option>)}
                   </select>
                 </td>
                 <td style={td}>
-                  <input
-                    value={student.marks?.[subj]?.initials ?? ""}
-                    onChange={e => onChange(subj, "initials", e.target.value)}
+                  <input value={student.marks?.[subj]?.initials ?? ""} onChange={e => onChange(subj, "initials", e.target.value)}
                     style={{ width: 60, padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 13, textAlign: "center" }}
-                    placeholder="e.g. MK"
-                    maxLength={4}
-                  />
+                    placeholder="e.g. MK" maxLength={4} />
                 </td>
               </tr>
             ))}
@@ -193,8 +365,8 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14, marginBottom: 20 }}>
         {[
-          { label: "Class Teacher Comment", field: "ctComment", value: student.ctComment || "", handler: (v) => onExtra("ctComment", v) },
-          { label: "Head Teacher Comment",  field: "htComment", value: student.htComment || "", handler: (v) => onExtra("htComment", v) },
+          { label: "Class Teacher Comment", value: student.ctComment || "", handler: v => onExtra("ctComment", v) },
+          { label: "Head Teacher Comment",  value: student.htComment || "", handler: v => onExtra("htComment", v) },
         ].map(({ label, value, handler }) => (
           <div key={label}>
             <label style={lbl}>{label}</label>
@@ -218,10 +390,8 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
 // ── Overlay wrapper ────────────────────────────────────────
 function Overlay({ children, onClose, wide }) {
   return (
-    <div
-      style={{ position: "fixed", inset: 0, background: "rgba(10,20,40,0.5)", zIndex: 999, display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: "24px 16px" }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-    >
+    <div style={{ position: "fixed", inset: 0, background: "rgba(10,20,40,0.5)", zIndex: 999, display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: "24px 16px" }}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div style={{ background: "#fff", borderRadius: 14, width: wide ? "min(1020px,98vw)" : "min(720px,98vw)", padding: 28, boxShadow: "0 12px 48px rgba(0,0,0,0.22)", marginBottom: 24 }}>
         {children}
       </div>
@@ -231,22 +401,28 @@ function Overlay({ children, onClose, wide }) {
 
 // ── Main Component ─────────────────────────────────────────
 export default function Students() {
-  const [students,     setStudents]     = useState([]);
-  const [search,       setSearch]       = useState("");
-  const [cls,          setCls]          = useState("");
-  const [classes,      setClasses]      = useState([]);
-  const [showForm,     setShowForm]     = useState(false);
-  const [viewStudent,  setViewStudent]  = useState(null);
-  const [editStudent,  setEditStudent]  = useState(null);
-  const [subjects,     setSubjects]     = useState([]);
-  const [form,         setForm]         = useState({ name: "", class: "", sex: "M", house: "", studentId: "" });
-  const [photoPreview, setPhotoPreview] = useState(null);
-  const [photoBase64,  setPhotoBase64]  = useState("");
-  const [saving,       setSaving]       = useState(false);
-  const [toast,        setToast]        = useState("");
+  const [students,      setStudents]      = useState([]);
+  const [search,        setSearch]        = useState("");
+  const [cls,           setCls]           = useState("");
+  const [classes,       setClasses]       = useState([]);
+  const [showForm,      setShowForm]      = useState(false);
+  const [viewStudent,   setViewStudent]   = useState(null);
+  const [editStudent,   setEditStudent]   = useState(null);
+  const [subjects,      setSubjects]      = useState([]);
+  const [form,          setForm]          = useState({ name: "", class: "", sex: "M", house: "", studentId: "" });
+  const [photoPreview,  setPhotoPreview]  = useState(null);
+  const [photoBase64,   setPhotoBase64]   = useState("");
+  const [saving,        setSaving]        = useState(false);
+  const [toast,         setToast]         = useState("");
+  const [selected,      setSelected]      = useState(new Set());
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [bulkDeleting,  setBulkDeleting]  = useState(false);
   const fileRef = useRef();
 
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(""), 3000); };
+  const showToast = (msg, type = "default") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(""), 3500);
+  };
 
   const load = () =>
     getStudents({ search, class: cls }).then(d => {
@@ -259,36 +435,72 @@ export default function Students() {
     fetch(`${BASE}/api/subjects`).then(r => r.json()).then(setSubjects);
   }, []);
 
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape" && selected.size > 0) setSelected(new Set()); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [selected]);
+
   const del = async (id, name) => {
     if (!window.confirm(`Delete ${name}? This cannot be undone.`)) return;
     await deleteStudent(id);
-    showToast(`${name} deleted.`);
+    showToast(`${name} deleted.`, "success");
     load();
   };
 
-  const handlePhotoChange = (e) => {
-  const file = e.target.files[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = (evt) => {
-    // Compress image before uploading
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement("canvas");
-      const MAX = 400;
-      let w = img.width, h = img.height;
-      if (w > h && w > MAX) { h = (h * MAX) / w; w = MAX; }
-      else if (h > MAX) { w = (w * MAX) / h; h = MAX; }
-      canvas.width = w; canvas.height = h;
-      canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-      const compressed = canvas.toDataURL("image/jpeg", 0.7);
-      setPhotoPreview(compressed);
-      setPhotoBase64(compressed);
-    };
-    img.src = evt.target.result;
+  // ── Photo save — called immediately from ViewModal ──────
+  // Saves photo to the API right away and reloads the table row.
+  const savePhoto = async (studentId, base64orNull) => {
+    const payload = base64orNull
+      ? { photoBase64: base64orNull }
+      : { photoBase64: null, photoUrl: null };
+    const result = await updateStudent(studentId, payload);
+    showToast(base64orNull ? "📷 Photo updated!" : "📷 Photo removed.", "success");
+    load(); // refresh so avatar in the table row updates too
+    return result;
   };
-  reader.readAsDataURL(file);
-};
-  
+
+  // ── Photo change inside Edit modal (preview only; saved with marks) ──
+  const setEditPhoto = (base64orNull) => {
+    setEditStudent(prev => ({
+      ...prev,
+      photoBase64: base64orNull || null,
+      photoUrl: base64orNull || undefined, // immediate preview
+    }));
+  };
+
+  const toggleSelect = (id, e) => {
+    if (e && e.target.closest("button, a, input[type='checkbox']")) return;
+    setSelected(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = () => {
+    if (selected.size === students.length) setSelected(new Set());
+    else setSelected(new Set(students.map(s => s.id)));
+  };
+
+  const selectedNames = students.filter(s => selected.has(s.id)).map(s => s.name);
+
+  const executeBulkDelete = async () => {
+    setBulkDeleting(true);
+    const count = selected.size;
+    for (const id of selected) await deleteStudent(id);
+    setBulkDeleting(false);
+    setConfirmDelete(false);
+    setSelected(new Set());
+    showToast(`🗑️ ${count} student${count !== 1 ? "s" : ""} deleted successfully.`, "success");
+    load();
+  };
+
+  const handlePhotoChange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    compressImage(file, b64 => { setPhotoPreview(b64); setPhotoBase64(b64); });
+  };
+
   const resetForm = () => {
     setForm({ name: "", class: "", sex: "M", house: "", studentId: "" });
     setPhotoPreview(null); setPhotoBase64(""); setShowForm(false);
@@ -300,19 +512,18 @@ export default function Students() {
     setSaving(true);
     await createStudent({ ...form, photoBase64, marks: {}, ctComment: "", htComment: "", ctInitials: "", conduct: {} });
     setSaving(false);
-    showToast(`✅ ${form.name} added successfully!`);
-    resetForm();
-    load();
+    showToast(`✅ ${form.name} added successfully!`, "success");
+    resetForm(); load();
   };
 
-  const openEdit = (s) => {
+  const openEdit = s => {
     setViewStudent(null);
     setEditStudent(JSON.parse(JSON.stringify(s)));
   };
 
-  const setMark   = (subj, key, val) => setEditStudent(prev => ({ ...prev, marks: { ...prev.marks, [subj]: { ...(prev.marks?.[subj] || {}), [key]: val } } }));
-  const setExtra  = (field, val)     => setEditStudent(prev => ({ ...prev, [field]: val }));
-  const setConduct = (key, val)      => setEditStudent(prev => ({ ...prev, conduct: { ...(prev.conduct || {}), [key]: val } }));
+  const setMark    = (subj, key, val) => setEditStudent(prev => ({ ...prev, marks: { ...prev.marks, [subj]: { ...(prev.marks?.[subj] || {}), [key]: val } } }));
+  const setExtra   = (field, val)     => setEditStudent(prev => ({ ...prev, [field]: val }));
+  const setConduct = (key, val)       => setEditStudent(prev => ({ ...prev, conduct: { ...(prev.conduct || {}), [key]: val } }));
 
   const saveMarks = async () => {
     setSaving(true);
@@ -323,26 +534,36 @@ export default function Students() {
       ctInitials: editStudent.ctInitials,
       conduct:    editStudent.conduct,
       studentId:  editStudent.studentId,
+      // include photo only if it was changed in this session
+      ...(editStudent.photoBase64 !== undefined ? { photoBase64: editStudent.photoBase64 } : {}),
     });
     setSaving(false);
-    showToast(`✅ Marks saved for ${editStudent.name}`);
-    setEditStudent(null);
-    load();
+    showToast(`✅ Marks saved for ${editStudent.name}`, "success");
+    setEditStudent(null); load();
   };
 
-  const hasMarks = (s) => {
-    const m = s.marks || {};
-    return Object.values(m).some(v => v?.botMk || v?.mtMk || v?.eotMk);
-  };
+  const hasMarks = s => Object.values(s.marks || {}).some(v => v?.botMk || v?.mtMk || v?.eotMk);
+  const allSelected  = students.length > 0 && selected.size === students.length;
+  const someSelected = selected.size > 0 && selected.size < students.length;
 
   return (
-    <div style={{ padding: 28 }}>
+    <div style={{ padding: 28, paddingBottom: selected.size > 0 ? 100 : 28 }}>
 
-      {/* Toast notification */}
+      {/* Toast */}
       {toast && (
-        <div style={{ position: "fixed", top: 20, right: 24, background: "#1a3a5c", color: "#fff", padding: "12px 20px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 9999, boxShadow: "0 4px 20px rgba(0,0,0,0.2)" }}>
-          {toast}
+        <div style={{ position: "fixed", top: 20, right: 24, background: toast.type === "success" ? "#166534" : "#1a3a5c", color: "#fff", padding: "12px 20px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 9999, boxShadow: "0 4px 20px rgba(0,0,0,0.2)", animation: "fadeIn 0.2s ease" }}>
+          <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }`}</style>
+          {toast.msg}
         </div>
+      )}
+
+      {confirmDelete && (
+        <DeleteConfirmDialog count={selected.size} names={selectedNames} onConfirm={executeBulkDelete}
+          onCancel={() => !bulkDeleting && setConfirmDelete(false)} deleting={bulkDeleting} />
+      )}
+
+      {selected.size > 0 && (
+        <BulkBar count={selected.size} onDelete={() => setConfirmDelete(true)} onClear={() => setSelected(new Set())} deleting={bulkDeleting} />
       )}
 
       {/* Header */}
@@ -363,59 +584,28 @@ export default function Students() {
             <div style={{ fontWeight: 800, color: "#1a3a5c", fontSize: 16 }}>➕ New Student</div>
             <span style={{ fontSize: 12, color: "#6b7e96" }}>Fields marked * are required</span>
           </div>
-
           <div style={{ display: "flex", gap: 24, alignItems: "flex-start", flexWrap: "wrap" }}>
-            {/* Photo upload */}
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-              <div
-                onClick={() => fileRef.current.click()}
+              <div onClick={() => fileRef.current.click()}
                 style={{ width: 100, height: 120, border: "2px dashed #d1dbe8", borderRadius: 10, background: "#f8fafd", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", cursor: "pointer", overflow: "hidden", transition: "border-color 0.15s" }}
                 onMouseEnter={e => e.currentTarget.style.borderColor = "#2563a8"}
-                onMouseLeave={e => e.currentTarget.style.borderColor = "#d1dbe8"}
-              >
+                onMouseLeave={e => e.currentTarget.style.borderColor = "#d1dbe8"}>
                 {photoPreview
                   ? <img src={photoPreview} alt="preview" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  : <>
-                      <span style={{ fontSize: 32, marginBottom: 6 }}>📷</span>
-                      <span style={{ fontSize: 11, color: "#6b7e96", textAlign: "center", lineHeight: 1.4 }}>Click to add photo</span>
-                    </>
-                }
+                  : <><span style={{ fontSize: 32, marginBottom: 6 }}>📷</span><span style={{ fontSize: 11, color: "#6b7e96", textAlign: "center", lineHeight: 1.4 }}>Click to add photo</span></>}
               </div>
               <input ref={fileRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handlePhotoChange} />
-              {photoPreview && (
-                <button onClick={() => { setPhotoPreview(null); setPhotoBase64(""); }} style={{ fontSize: 11, color: "#991b1b", background: "none", border: "none", cursor: "pointer" }}>✕ Remove photo</button>
-              )}
+              {photoPreview && <button onClick={() => { setPhotoPreview(null); setPhotoBase64(""); }} style={{ fontSize: 11, color: "#991b1b", background: "none", border: "none", cursor: "pointer" }}>✕ Remove photo</button>}
               <span style={{ fontSize: 10, color: "#aaa" }}>Optional</span>
             </div>
-
-            {/* Form fields */}
             <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, minWidth: 280 }}>
-              <div>
-                <label style={lbl}>Full Name *</label>
-                <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} style={inp} placeholder="e.g. Baingana Samuel" />
-              </div>
-              <div>
-                <label style={lbl}>Class *</label>
-                <input value={form.class} onChange={e => setForm(f => ({ ...f, class: e.target.value }))} style={inp} placeholder="e.g. P.5A" />
-              </div>
-              <div>
-                <label style={lbl}>Sex</label>
-                <select value={form.sex} onChange={e => setForm(f => ({ ...f, sex: e.target.value }))} style={inp}>
-                  <option value="M">Male</option>
-                  <option value="F">Female</option>
-                </select>
-              </div>
-              <div>
-                <label style={lbl}>House</label>
-                <input value={form.house} onChange={e => setForm(f => ({ ...f, house: e.target.value }))} style={inp} placeholder="e.g. Nile" />
-              </div>
-              <div style={{ gridColumn: "1 / -1" }}>
-                <label style={lbl}>Student ID / SchPay Number</label>
-                <input value={form.studentId} onChange={e => setForm(f => ({ ...f, studentId: e.target.value }))} style={inp} placeholder="e.g. 1009022454" />
-              </div>
+              <div><label style={lbl}>Full Name *</label><input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} style={inp} placeholder="e.g. Baingana Samuel" /></div>
+              <div><label style={lbl}>Class *</label><input value={form.class} onChange={e => setForm(f => ({ ...f, class: e.target.value }))} style={inp} placeholder="e.g. P.5A" /></div>
+              <div><label style={lbl}>Sex</label><select value={form.sex} onChange={e => setForm(f => ({ ...f, sex: e.target.value }))} style={inp}><option value="M">Male</option><option value="F">Female</option></select></div>
+              <div><label style={lbl}>House</label><input value={form.house} onChange={e => setForm(f => ({ ...f, house: e.target.value }))} style={inp} placeholder="e.g. Nile" /></div>
+              <div style={{ gridColumn: "1 / -1" }}><label style={lbl}>Student ID / SchPay Number</label><input value={form.studentId} onChange={e => setForm(f => ({ ...f, studentId: e.target.value }))} style={inp} placeholder="e.g. 1009022454" /></div>
             </div>
           </div>
-
           <div style={{ display: "flex", gap: 10, marginTop: 20 }}>
             <button onClick={handleAdd} disabled={saving} style={btnPrimary}>{saving ? "Saving…" : "💾 Save Student"}</button>
             <button onClick={resetForm} style={btnOutline}>Cancel</button>
@@ -425,54 +615,48 @@ export default function Students() {
 
       {/* View modal */}
       {viewStudent && (
-        <ViewModal
-          student={viewStudent}
-          onClose={() => setViewStudent(null)}
-          onEdit={() => openEdit(viewStudent)}
-        />
+        <ViewModal student={viewStudent} onClose={() => setViewStudent(null)}
+          onEdit={() => openEdit(viewStudent)} onPhotoSave={savePhoto} />
       )}
 
       {/* Edit marks modal */}
       {editStudent && (
-        <EditModal
-          student={editStudent}
-          subjects={subjects}
-          saving={saving}
-          onSave={saveMarks}
-          onClose={() => setEditStudent(null)}
-          onChange={setMark}
-          onExtra={setExtra}
-          onConduct={setConduct}
-        />
+        <EditModal student={editStudent} subjects={subjects} saving={saving}
+          onSave={saveMarks} onClose={() => setEditStudent(null)}
+          onChange={setMark} onExtra={setExtra} onConduct={setConduct}
+          onPhotoChange={setEditPhoto} />
       )}
 
       {/* Filters */}
       <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}>
         <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
           <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#aab4c0", pointerEvents: "none" }}>🔍</span>
-          <input
-            placeholder="Search by name…"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ ...inp, paddingLeft: 34 }}
-          />
+          <input placeholder="Search by name…" value={search} onChange={e => setSearch(e.target.value)} style={{ ...inp, paddingLeft: 34 }} />
         </div>
         <select value={cls} onChange={e => setCls(e.target.value)} style={{ ...inp, width: "auto", minWidth: 140 }}>
           <option value="">All Classes</option>
           {classes.map(c => <option key={c}>{c}</option>)}
         </select>
         {(search || cls) && (
-          <button onClick={() => { setSearch(""); setCls(""); }} style={{ ...btnOutline, fontSize: 12, padding: "8px 14px", color: "#6b7e96" }}>
-            ✕ Clear filters
-          </button>
+          <button onClick={() => { setSearch(""); setCls(""); }} style={{ ...btnOutline, fontSize: 12, padding: "8px 14px", color: "#6b7e96" }}>✕ Clear filters</button>
         )}
       </div>
 
-      {/* Help tip */}
-      <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 12, color: "#1e40af", display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: 16 }}>💡</span>
-        <span>Click <strong>👁️ View</strong> to see a student's marks and report details. Click <strong>✏️ Marks</strong> to enter or update marks.</span>
-      </div>
+      {/* Hint */}
+      {selected.size === 0 && students.length > 0 && (
+        <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "10px 14px", marginBottom: 16, fontSize: 12, color: "#1e40af", display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 16 }}>💡</span>
+          <span>Click <strong>👁️ View</strong> to see marks — hover the photo to update it. Click <strong>✏️ Marks</strong> to edit marks and photo together. <strong>Click any row</strong> to select for bulk delete. <strong>Esc</strong> clears selection.</span>
+        </div>
+      )}
+
+      {selected.size > 0 && (
+        <div style={{ background: "#dbeafe", border: "1px solid #93c5fd", borderRadius: 8, padding: "9px 14px", marginBottom: 12, fontSize: 12, color: "#1e40af", display: "flex", alignItems: "center", gap: 8 }}>
+          <span style={{ fontSize: 15 }}>☑️</span>
+          <span><strong>{selected.size}</strong> of <strong>{students.length}</strong> student{students.length !== 1 ? "s" : ""} selected. Click rows to toggle. Press <strong>Esc</strong> to deselect all.</span>
+          <button onClick={() => setSelected(new Set())} style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, color: "#1e40af", background: "none", border: "1px solid #93c5fd", borderRadius: 5, padding: "3px 10px", cursor: "pointer" }}>Clear all</button>
+        </div>
+      )}
 
       {/* Table */}
       <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #d1dbe8", boxShadow: "0 2px 16px rgba(26,58,92,0.08)", overflow: "hidden" }}>
@@ -480,79 +664,72 @@ export default function Students() {
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr style={{ background: "#f0f4f8" }}>
-                {["#","Student","Class","Sex","House","ID / SchPay","Average","Division","Position","Actions"].map(h => (
-                  <th key={h} style={th}>{h}</th>
-                ))}
+                <th style={{ ...th, width: 40, textAlign: "center", paddingLeft: 14, paddingRight: 6 }}>
+                  <input type="checkbox" checked={allSelected} ref={el => { if (el) el.indeterminate = someSelected; }}
+                    onChange={toggleSelectAll} style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#2563a8" }} title={allSelected ? "Deselect all" : "Select all"} />
+                </th>
+                {["#","Student","Class","Sex","House","ID / SchPay","Average","Division","Position","Actions"].map(h => <th key={h} style={th}>{h}</th>)}
               </tr>
             </thead>
             <tbody>
               {students.length === 0 && (
-                <tr>
-                  <td colSpan={10} style={{ padding: 40, textAlign: "center", color: "#6b7e96" }}>
-                    <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
-                    <div style={{ fontWeight: 700, marginBottom: 4 }}>No students found</div>
-                    <div style={{ fontSize: 12 }}>{search || cls ? "Try clearing your filters" : "Add a student to get started"}</div>
-                  </td>
-                </tr>
+                <tr><td colSpan={11} style={{ padding: 40, textAlign: "center", color: "#6b7e96" }}>
+                  <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
+                  <div style={{ fontWeight: 700, marginBottom: 4 }}>No students found</div>
+                  <div style={{ fontSize: 12 }}>{search || cls ? "Try clearing your filters" : "Add a student to get started"}</div>
+                </td></tr>
               )}
-              {students.map((s, i) => (
-                <tr
-                  key={s.id}
-                  style={{ background: i % 2 === 0 ? "#fff" : "#fafbfd", transition: "background 0.1s" }}
-                  onMouseEnter={e => e.currentTarget.style.background = "#f0f6ff"}
-                  onMouseLeave={e => e.currentTarget.style.background = i % 2 === 0 ? "#fff" : "#fafbfd"}
-                >
-                  <td style={{ ...td, color: "#aab4c0", fontSize: 12, width: 36 }}>{i + 1}</td>
-                  <td style={{ ...td, minWidth: 180 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <Avatar student={s} />
-                      <strong style={{ color: "#1a3a5c" }}>{s.name}</strong>
-                    </div>
-                  </td>
-                  <td style={td}>{s.class || "—"}</td>
-                  <td style={{ ...td, color: "#6b7e96" }}>{s.sex === "M" ? "Male" : s.sex === "F" ? "Female" : "—"}</td>
-                  <td style={{ ...td, color: "#6b7e96" }}>{s.house || "—"}</td>
-                  <td style={{ ...td, fontSize: 11, color: "#6b7e96", fontFamily: "monospace" }}>{s.studentId || "—"}</td>
-                  <td style={{ ...td, textAlign: "center", fontWeight: 700, color: "#1a3a5c" }}>{s._calc?.average ?? "—"}</td>
-                  <td style={{ ...td, textAlign: "center" }}><DivBadge div={s._calc?.division} /></td>
-                  <td style={{ ...td, textAlign: "center", color: "#6b7e96" }}>
-                    {s._calc?.position ? `${s._calc.position} / ${s._calc.outOf}` : "—"}
-                  </td>
-                  <td style={{ ...td, minWidth: 180 }}>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      <button
-                        onClick={() => setViewStudent(s)}
-                        title="View marks and report details"
-                        style={{ padding: "5px 12px", background: "#f0f4f8", color: "#1a3a5c", border: "1px solid #d1dbe8", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
-                      >
-                        👁️ View
-                      </button>
-                      <button
-                        onClick={() => openEdit(s)}
-                        title="Enter or edit marks"
-                        style={{ padding: "5px 12px", background: "#dbeafe", color: "#1e40af", border: "1px solid #bfdbfe", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}
-                      >
-                        ✏️ Marks
-                        {!hasMarks(s) && <span style={{ background: "#f87171", color: "#fff", borderRadius: 20, fontSize: 10, padding: "1px 5px", marginLeft: 2 }}>!</span>}
-                      </button>
-                      <button
-                        onClick={() => del(s.id, s.name)}
-                        title="Delete student"
-                        style={{ padding: "5px 10px", background: "#fee2e2", color: "#991b1b", border: "1px solid #fecaca", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
-                      >
-                        🗑️
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+              {students.map((s, i) => {
+                const isSelected = selected.has(s.id);
+                return (
+                  <tr key={s.id} onClick={e => toggleSelect(s.id, e)}
+                    style={{ background: isSelected ? "#dbeafe" : i % 2 === 0 ? "#fff" : "#fafbfd", transition: "background 0.1s", outline: isSelected ? "2px solid #93c5fd" : "none", outlineOffset: -2, cursor: "pointer", userSelect: "none" }}
+                    onMouseEnter={e => { if (!isSelected) e.currentTarget.style.background = "#f0f6ff"; }}
+                    onMouseLeave={e => { if (!isSelected) e.currentTarget.style.background = i % 2 === 0 ? "#fff" : "#fafbfd"; }}>
+                    <td style={{ ...td, textAlign: "center", width: 40, paddingLeft: 14, paddingRight: 6 }} onClick={e => e.stopPropagation()}>
+                      <input type="checkbox" checked={isSelected} onChange={() => toggleSelect(s.id)}
+                        style={{ cursor: "pointer", width: 15, height: 15, accentColor: "#2563a8" }} />
+                    </td>
+                    <td style={{ ...td, color: "#aab4c0", fontSize: 12, width: 36 }}>{i + 1}</td>
+                    <td style={{ ...td, minWidth: 180 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                        <Avatar student={s} />
+                        <strong style={{ color: "#1a3a5c" }}>{s.name}</strong>
+                      </div>
+                    </td>
+                    <td style={td}>{s.class || "—"}</td>
+                    <td style={{ ...td, color: "#6b7e96" }}>{s.sex === "M" ? "Male" : s.sex === "F" ? "Female" : "—"}</td>
+                    <td style={{ ...td, color: "#6b7e96" }}>{s.house || "—"}</td>
+                    <td style={{ ...td, fontSize: 11, color: "#6b7e96", fontFamily: "monospace" }}>{s.studentId || "—"}</td>
+                    <td style={{ ...td, textAlign: "center", fontWeight: 700, color: "#1a3a5c" }}>{s._calc?.average ?? "—"}</td>
+                    <td style={{ ...td, textAlign: "center" }}><DivBadge div={s._calc?.division} /></td>
+                    <td style={{ ...td, textAlign: "center", color: "#6b7e96" }}>{s._calc?.position ? `${s._calc.position} / ${s._calc.outOf}` : "—"}</td>
+                    <td style={{ ...td, minWidth: 180 }} onClick={e => e.stopPropagation()}>
+                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <button onClick={() => setViewStudent(s)} title="View marks and report details"
+                          style={{ padding: "5px 12px", background: "#f0f4f8", color: "#1a3a5c", border: "1px solid #d1dbe8", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+                          👁️ View
+                        </button>
+                        <button onClick={() => openEdit(s)} title="Enter or edit marks"
+                          style={{ padding: "5px 12px", background: "#dbeafe", color: "#1e40af", border: "1px solid #bfdbfe", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
+                          ✏️ Marks
+                          {!hasMarks(s) && <span style={{ background: "#f87171", color: "#fff", borderRadius: 20, fontSize: 10, padding: "1px 5px", marginLeft: 2 }}>!</span>}
+                        </button>
+                        <button onClick={() => del(s.id, s.name)} title="Delete student"
+                          style={{ padding: "5px 10px", background: "#fee2e2", color: "#991b1b", border: "1px solid #fecaca", borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+                          🗑️
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
-
         {students.length > 0 && (
           <div style={{ padding: "10px 16px", borderTop: "1px solid #d1dbe8", fontSize: 11, color: "#aab4c0", display: "flex", justifyContent: "space-between" }}>
-            <span>{students.length} student{students.length !== 1 ? "s" : ""} shown</span>
+            <span>{students.length} student{students.length !== 1 ? "s" : ""} shown{selected.size > 0 ? ` · ${selected.size} selected` : ""}</span>
             <span>Rows with <span style={{ background: "#f87171", color: "#fff", borderRadius: 20, fontSize: 10, padding: "1px 5px" }}>!</span> have no marks entered yet</span>
           </div>
         )}
@@ -562,7 +739,7 @@ export default function Students() {
 }
 
 const th  = { padding: "9px 14px", textAlign: "left", fontSize: 11, fontWeight: 700, color: "#6b7e96", textTransform: "uppercase", letterSpacing: "0.5px", borderBottom: "2px solid #d1dbe8", whiteSpace: "nowrap" };
-const td  = { padding: "10px 14px", borderBottom: "1px solid #d1dbe8", verticalAlign: "middle" };
+const td  = { padding: "10px 14px", borderBottom: "1px solid #d1dbe8", verticalAlign: "middle", position: "relative" };
 const lbl = { display: "block", fontSize: 11, fontWeight: 700, color: "#6b7e96", marginBottom: 4, textTransform: "uppercase", letterSpacing: "0.5px" };
 const inp = { width: "100%", padding: "9px 12px", border: "1.5px solid #d1dbe8", borderRadius: 7, fontSize: 13, color: "#1a2535", background: "#fff" };
 const btnPrimary = { padding: "9px 20px", background: "#2563a8", color: "#fff", border: "none", borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer" };
