@@ -148,7 +148,9 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
             <div style={{ fontSize: "11pt", fontWeight: 900, marginBottom: "2mm" }}>{s.name}</div>
             <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Class </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "18mm" }}>{s.class || ""}</span></div>
             <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Sex </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "8mm" }}>{s.sex || ""}</span></div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>LIN </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "18mm" }}>{s.conduct?.lin || ""}</span></div>
             <div><span style={{ fontWeight: 700 }}>House </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "18mm" }}>{s.house || ""}</span></div>
+            <div style={{ marginTop: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "18mm" }}>{s.studentId || ""}</span></div>
           </div>
           <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
             <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "rgba(236,224,226,0.6)" }}>POSITIONING</div>
