@@ -1,64 +1,143 @@
 // ClassListDownloadBar.jsx
-// Drop this component anywhere in your Reports or Students page
-// to give users a "Download Filled List" and "Download Blank Template" button.
-//
-// Props:
-//   students   – array of student objects for the current class view
-//   className  – string, e.g. "P.7" or "Baby"
-//   settings   – school settings object from your settings store/context
-//
-// Example usage in Reports.jsx or Students.jsx:
-//   <ClassListDownloadBar students={filteredStudents} className={selectedClass} settings={settings} />
+// Shows download buttons for the currently-selected class.
+// Each action lets the user choose between PDF (HTML → print-to-PDF) or Excel (.xlsx).
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import {
   downloadFilledClassList,
   downloadEmptyClassList,
   downloadSubjectMarkSheetTemplate,
+  downloadExcelClassList,
+  downloadExcelSubjectMarkSheet,
   getSubjectsForClass,
 } from "./downloadClassList";
 
-export default function ClassListDownloadBar({ students = [], className = "", settings = {} }) {
-  const [filledLoading, setFilledLoading] = useState(false);
-  const [emptyLoading, setEmptyLoading] = useState(false);
-  const [subjectLoading, setSubjectLoading] = useState(false);
-  const [selectedMarkType, setSelectedMarkType] = useState("BOT");
-  const subjectsForClass = useMemo(
-    () => getSubjectsForClass(className, settings),
-    [className, settings]
+// ── tiny pill button ──────────────────────────────────────────
+function FormatPill({ label, active, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      style={{
+        padding: "3px 10px",
+        borderRadius: 20,
+        border: `1.5px solid ${active ? "#2563a8" : "#d1dbe8"}`,
+        background: active ? "#2563a8" : "#fff",
+        color: active ? "#fff" : "#6b7e96",
+        fontSize: 11,
+        fontWeight: 700,
+        cursor: "pointer",
+        transition: "all 0.12s",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {label}
+    </button>
   );
-  const [selectedSubject, setSelectedSubject] = useState("");
+}
 
-  useEffect(() => {
-    setSelectedSubject(subjectsForClass[0] || "");
-  }, [subjectsForClass]);
+// ── one download action row ───────────────────────────────────
+function DownloadRow({ icon, label, description, format, onFormatChange, onDownload, loading }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: 10,
+        padding: "9px 14px",
+        background: "#fff",
+        border: "1px solid #d1dbe8",
+        borderRadius: 10,
+        flexWrap: "wrap",
+      }}
+    >
+      {/* icon + text */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 160 }}>
+        <span style={{ fontSize: 18 }}>{icon}</span>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#1a3a5c" }}>{label}</div>
+          <div style={{ fontSize: 10, color: "#6b7e96" }}>{description}</div>
+        </div>
+      </div>
 
-  const handleFilled = () => {
-    if (!className) return alert("Please select a class first.");
-    setFilledLoading(true);
-    setTimeout(() => {
-      downloadFilledClassList(students, className, settings);
-      setFilledLoading(false);
-    }, 80);
+      {/* format pills */}
+      <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
+        <FormatPill label="📄 PDF" active={format === "pdf"} onClick={() => onFormatChange("pdf")} />
+        <FormatPill label="📊 Excel" active={format === "xlsx"} onClick={() => onFormatChange("xlsx")} />
+      </div>
+
+      {/* download button */}
+      <button
+        onClick={onDownload}
+        disabled={loading}
+        style={{
+          padding: "7px 16px",
+          background: loading ? "#93c5fd" : "#2563a8",
+          color: "#fff",
+          border: "none",
+          borderRadius: 7,
+          fontSize: 12,
+          fontWeight: 700,
+          cursor: loading ? "not-allowed" : "pointer",
+          display: "flex",
+          alignItems: "center",
+          gap: 6,
+          whiteSpace: "nowrap",
+          minWidth: 110,
+          justifyContent: "center",
+        }}
+        onMouseEnter={(e) => { if (!loading) e.currentTarget.style.background = "#1d4ed8"; }}
+        onMouseLeave={(e) => { if (!loading) e.currentTarget.style.background = "#2563a8"; }}
+      >
+        {loading ? (
+          <>
+            <span
+              style={{
+                width: 12, height: 12, border: "2px solid rgba(255,255,255,0.4)",
+                borderTopColor: "#fff", borderRadius: "50%",
+                display: "inline-block", animation: "clSpin 0.6s linear infinite",
+              }}
+            />
+            Preparing…
+          </>
+        ) : (
+          <>⬇ Download {format === "xlsx" ? ".xlsx" : "PDF"}</>
+        )}
+      </button>
+
+      <style>{`@keyframes clSpin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  );
+}
+
+// ── Subject mark-sheet row (has extra subject + mark-type selectors) ──
+function MarkSheetRow({ className, students, settings, format, onFormatChange }) {
+  const subjects = getSubjectsForClass(className, settings);
+  const [subject, setSubject] = useState(subjects[0] || "");
+  const [markType, setMarkType] = useState("BOT");
+  const [loading, setLoading] = useState(false);
+
+  const sel = {
+    padding: "6px 8px",
+    border: "1.5px solid #d1dbe8",
+    borderRadius: 6,
+    fontSize: 12,
+    color: "#1a3a5c",
+    background: "#fff",
+    cursor: "pointer",
   };
 
-  const handleEmpty = () => {
-    if (!className) return alert("Please select a class first.");
-    setEmptyLoading(true);
-    setTimeout(() => {
-      downloadEmptyClassList(className, settings);
-      setEmptyLoading(false);
-    }, 80);
-  };
-
-  const handleSubjectSheet = () => {
-    if (!className) return alert("Please select a class first.");
-    if (!selectedSubject) return alert("Please select a subject first.");
-    setSubjectLoading(true);
-    setTimeout(() => {
-      downloadSubjectMarkSheetTemplate(students, className, selectedSubject, settings, selectedMarkType);
-      setSubjectLoading(false);
-    }, 80);
+  const handleDownload = async () => {
+    if (!subject) return;
+    setLoading(true);
+    try {
+      if (format === "xlsx") {
+        await downloadExcelSubjectMarkSheet(students, className, subject, settings, markType);
+      } else {
+        downloadSubjectMarkSheetTemplate(students, className, subject, settings, markType);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -66,218 +145,160 @@ export default function ClassListDownloadBar({ students = [], className = "", se
       style={{
         display: "flex",
         alignItems: "center",
-        gap: "10px",
+        gap: 10,
+        padding: "9px 14px",
+        background: "#fff",
+        border: "1px solid #d1dbe8",
+        borderRadius: 10,
         flexWrap: "wrap",
-        padding: "10px 14px",
-        background: "#f0f5fb",
-        borderRadius: "10px",
-        border: "1px solid #d0dce9",
-        marginBottom: "16px",
       }}
     >
-      {/* Label */}
-      <span
-        style={{
-          fontSize: "12px",
-          fontWeight: 700,
-          color: "#1a3a5c",
-          marginRight: "4px",
-          whiteSpace: "nowrap",
-        }}
-      >
-        📄 Class List:
-      </span>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 160 }}>
+        <span style={{ fontSize: 18 }}>📝</span>
+        <div>
+          <div style={{ fontSize: 12, fontWeight: 700, color: "#1a3a5c" }}>Subject Mark Sheet</div>
+          <div style={{ fontSize: 10, color: "#6b7e96" }}>Blank sheet for manual marking</div>
+        </div>
+      </div>
 
-      {/* Download Filled */}
+      {/* subject + mark type selectors */}
+      <select value={subject} onChange={(e) => setSubject(e.target.value)} style={sel}>
+        {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
+      </select>
+      <select value={markType} onChange={(e) => setMarkType(e.target.value)} style={sel}>
+        {["BOT", "MT", "EOT"].map((t) => <option key={t} value={t}>{t}</option>)}
+      </select>
+
+      {/* format pills */}
+      <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
+        <FormatPill label="📄 PDF" active={format === "pdf"} onClick={() => onFormatChange("pdf")} />
+        <FormatPill label="📊 Excel" active={format === "xlsx"} onClick={() => onFormatChange("xlsx")} />
+      </div>
+
       <button
-        onClick={handleFilled}
-        disabled={filledLoading || !students.length}
-        title={
-          !students.length
-            ? "No student data loaded for this class"
-            : `Download filled results sheet for ${className}`
-        }
+        onClick={handleDownload}
+        disabled={loading || !subject}
         style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          padding: "7px 14px",
-          background: students.length ? "#1a3a5c" : "#9ab0c7",
+          padding: "7px 16px",
+          background: loading || !subject ? "#93c5fd" : "#2563a8",
           color: "#fff",
           border: "none",
-          borderRadius: "7px",
-          fontSize: "12px",
+          borderRadius: 7,
+          fontSize: 12,
           fontWeight: 700,
-          cursor: students.length ? "pointer" : "not-allowed",
-          transition: "background 0.15s",
-          whiteSpace: "nowrap",
-        }}
-        onMouseEnter={(e) => {
-          if (students.length) e.currentTarget.style.background = "#2e5a8c";
-        }}
-        onMouseLeave={(e) => {
-          if (students.length) e.currentTarget.style.background = "#1a3a5c";
-        }}
-      >
-        {filledLoading ? (
-          <>⏳ Preparing…</>
-        ) : (
-          <>
-            ⬇️ Download Filled List
-            {className && (
-              <span
-                style={{
-                  background: "rgba(255,255,255,0.18)",
-                  borderRadius: "4px",
-                  padding: "1px 6px",
-                  fontSize: "10px",
-                  fontWeight: 600,
-                }}
-              >
-                {className}
-              </span>
-            )}
-          </>
-        )}
-      </button>
-
-      {/* Download Blank */}
-      <button
-        onClick={handleEmpty}
-        disabled={emptyLoading || !className}
-        title={`Download blank class list template for ${className}`}
-        style={{
+          cursor: loading || !subject ? "not-allowed" : "pointer",
           display: "flex",
           alignItems: "center",
-          gap: "6px",
-          padding: "7px 14px",
-          background: "#fff",
-          color: "#1a3a5c",
-          border: "2px solid #1a3a5c",
-          borderRadius: "7px",
-          fontSize: "12px",
-          fontWeight: 700,
-          cursor: className ? "pointer" : "not-allowed",
-          transition: "background 0.15s, color 0.15s",
+          gap: 6,
           whiteSpace: "nowrap",
+          minWidth: 110,
+          justifyContent: "center",
         }}
-        onMouseEnter={(e) => {
-          if (className) {
-            e.currentTarget.style.background = "#e8f0f8";
-          }
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "#fff";
-        }}
+        onMouseEnter={(e) => { if (!loading && subject) e.currentTarget.style.background = "#1d4ed8"; }}
+        onMouseLeave={(e) => { if (!loading && subject) e.currentTarget.style.background = "#2563a8"; }}
       >
-        {emptyLoading ? (
-          <>⏳ Preparing…</>
-        ) : (
+        {loading ? (
           <>
-            📋 Download Blank Template
-            {className && (
-              <span
-                style={{
-                  background: "#e8f0f8",
-                  borderRadius: "4px",
-                  padding: "1px 6px",
-                  fontSize: "10px",
-                  fontWeight: 600,
-                  color: "#1a3a5c",
-                }}
-              >
-                {className}
-              </span>
-            )}
+            <span style={{ width: 12, height: 12, border: "2px solid rgba(255,255,255,0.4)", borderTopColor: "#fff", borderRadius: "50%", display: "inline-block", animation: "clSpin 0.6s linear infinite" }} />
+            Preparing…
           </>
+        ) : (
+          <>⬇ Download {format === "xlsx" ? ".xlsx" : "PDF"}</>
         )}
       </button>
+    </div>
+  );
+}
 
-      {/* Info hint */}
-      {!students.length && className && (
-        <span style={{ fontSize: "10px", color: "#888", fontStyle: "italic" }}>
-          No students loaded — blank template still available
+// ── Main export ───────────────────────────────────────────────
+export default function ClassListDownloadBar({ students, className, settings }) {
+  // Each action tracks its own format choice; defaults are: filled=pdf, blank=pdf, marksheet=pdf
+  const [filledFmt,    setFilledFmt]    = useState("pdf");
+  const [blankFmt,     setBlankFmt]     = useState("pdf");
+  const [marksheetFmt, setMarksheetFmt] = useState("pdf");
+  const [loadingFilled, setLoadingFilled] = useState(false);
+  const [loadingBlank,  setLoadingBlank]  = useState(false);
+
+  const handleFilled = async () => {
+    setLoadingFilled(true);
+    try {
+      if (filledFmt === "xlsx") {
+        await downloadExcelClassList(students, className, settings, false);
+      } else {
+        downloadFilledClassList(students, className, settings);
+      }
+    } finally {
+      setLoadingFilled(false);
+    }
+  };
+
+  const handleBlank = async () => {
+    setLoadingBlank(true);
+    try {
+      if (blankFmt === "xlsx") {
+        await downloadExcelClassList([], className, settings, true);
+      } else {
+        downloadEmptyClassList(className, settings);
+      }
+    } finally {
+      setLoadingBlank(false);
+    }
+  };
+
+  return (
+    <div
+      style={{
+        background: "#f0f6ff",
+        border: "1.5px solid #bfdbfe",
+        borderRadius: 12,
+        padding: "14px 16px",
+        marginBottom: 16,
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+      }}
+    >
+      {/* header */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
+        <span style={{ fontSize: 16 }}>📥</span>
+        <span style={{ fontSize: 12, fontWeight: 800, color: "#1a3a5c" }}>
+          Download — {className}
         </span>
-      )}
+        <span style={{ fontSize: 11, color: "#6b7e96", marginLeft: 4 }}>
+          Choose PDF or Excel for each download
+        </span>
+      </div>
 
-      {/* Subject marksheet */}
-      <span
-        style={{
-          fontSize: "12px",
-          fontWeight: 700,
-          color: "#1a3a5c",
-          marginLeft: "4px",
-          whiteSpace: "nowrap",
-        }}
-      >
-        🧾 Subject Sheet:
-      </span>
-      <select
-        value={selectedSubject}
-        onChange={(e) => setSelectedSubject(e.target.value)}
-        disabled={!className || !subjectsForClass.length}
-        style={{
-          padding: "7px 10px",
-          border: "1.5px solid #c6d4e4",
-          borderRadius: "7px",
-          fontSize: "12px",
-          color: "#1a3a5c",
-          background: "#fff",
-          minWidth: 140,
-        }}
-      >
-        {subjectsForClass.length === 0 ? (
-          <option value="">No subjects</option>
-        ) : (
-          subjectsForClass.map((subj) => (
-            <option key={subj} value={subj}>
-              {subj}
-            </option>
-          ))
-        )}
-      </select>
-      <select
-        value={selectedMarkType}
-        onChange={(e) => setSelectedMarkType(e.target.value)}
-        disabled={!className}
-        style={{
-          padding: "7px 10px",
-          border: "1.5px solid #c6d4e4",
-          borderRadius: "7px",
-          fontSize: "12px",
-          color: "#1a3a5c",
-          background: "#fff",
-          minWidth: 90,
-        }}
-      >
-        {["BOT", "MT", "EOT"].map((t) => (
-          <option key={t} value={t}>
-            {t}
-          </option>
-        ))}
-      </select>
-      <button
-        onClick={handleSubjectSheet}
-        disabled={subjectLoading || !className || !selectedSubject}
-        title={`Download printable ${selectedMarkType} ${selectedSubject || "subject"} marksheet for ${className}`}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "6px",
-          padding: "7px 14px",
-          background: "#0f766e",
-          color: "#fff",
-          border: "none",
-          borderRadius: "7px",
-          fontSize: "12px",
-          fontWeight: 700,
-          cursor: className && selectedSubject ? "pointer" : "not-allowed",
-          opacity: className && selectedSubject ? 1 : 0.65,
-          whiteSpace: "nowrap",
-        }}
-      >
-        {subjectLoading ? "⏳ Preparing…" : "⬇️ Download Subject Mark Sheet"}
-      </button>
+      {/* Filled results */}
+      <DownloadRow
+        icon="📋"
+        label="Filled Results Sheet"
+        description={`${students.length} student${students.length !== 1 ? "s" : ""} with all recorded marks`}
+        format={filledFmt}
+        onFormatChange={setFilledFmt}
+        onDownload={handleFilled}
+        loading={loadingFilled}
+      />
+
+      {/* Blank template */}
+      <DownloadRow
+        icon="🗒️"
+        label="Blank Class Template"
+        description="40-row empty sheet for manual entry"
+        format={blankFmt}
+        onFormatChange={setBlankFmt}
+        onDownload={handleBlank}
+        loading={loadingBlank}
+      />
+
+      {/* Per-subject mark sheet */}
+      <MarkSheetRow
+        className={className}
+        students={students}
+        settings={settings}
+        format={marksheetFmt}
+        onFormatChange={setMarksheetFmt}
+      />
     </div>
   );
 }
