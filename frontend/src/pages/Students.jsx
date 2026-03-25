@@ -558,11 +558,14 @@ export default function Students() {
     setTimeout(() => setToast(""), 3500);
   };
 
-  const load = () =>
-    getStudents({ search, class: cls }).then(d => {
-      setStudents(d);
-      setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
-    });
+const load = () =>
+  getStudents({ search, class: cls }).then(d => {
+    const sorted = [...d].sort((a, b) =>
+      (a.name || "").localeCompare(b.name || "")
+    );
+    setStudents(sorted);
+    setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
+  });
 
   useEffect(() => { load(); }, [search, cls]);
 

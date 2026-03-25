@@ -6,19 +6,42 @@
 /**
  * Returns subjects array for a given class name based on school config
  */
+// ── PATCH for downloadClassList.js ──────────────────────────
+// Replace your existing getSubjectsForClass with this version.
+// The fix: added [A-Z]? at the end of each regex to handle streams like P5A, P6B, P5C etc.
+
 export function getSubjectsForClass(className = "", settings = {}) {
   if (!className) return settings.subjects || [];
   const cls = className.toUpperCase().trim();
 
+  // Pre-primary: BABY, MIDDLE, TOP, NURSERY
   if (["BABY", "MIDDLE", "TOP", "NURSERY"].some((n) => cls.includes(n))) {
-    return settings.classSubjects?.nursery || ["Numbers","English","Social Development","Health Habits","Reading","Art","Writing"];
+    return (
+      settings.classSubjects?.nursery || [
+        "Numbers", "English", "Social Development",
+        "Health Habits", "Reading", "Art", "Writing",
+      ]
+    );
   }
-  if (/^P[.\s]?[123]$/.test(cls) || /^P(RIMARY)?[.\s]?[123]$/.test(cls)) {
-    return settings.classSubjects?.lowerPrimary || ["English","Maths","R.E","Literacy","Literacy II"];
+
+  // Lower Primary P1–P3 (with optional stream letter: P1A, P.2B, P3C …)
+  if (/^P[.\s]?[123][A-Z]?$/.test(cls) || /^P(RIMARY)?[.\s]?[123][A-Z]?$/.test(cls)) {
+    return (
+      settings.classSubjects?.lowerPrimary || [
+        "English", "Maths", "R.E", "Literacy", "Literacy II",
+      ]
+    );
   }
-  if (/^P[.\s]?[4567]$/.test(cls) || /^P(RIMARY)?[.\s]?[4567]$/.test(cls)) {
-    return settings.classSubjects?.upperPrimary || ["SST","Maths","English","Science"];
+
+  // Upper Primary P4–P7 (with optional stream letter: P4A, P.5B, P6C, P7 …)
+  if (/^P[.\s]?[4567][A-Z]?$/.test(cls) || /^P(RIMARY)?[.\s]?[4567][A-Z]?$/.test(cls)) {
+    return (
+      settings.classSubjects?.upperPrimary || [
+        "SST", "Maths", "English", "Science",
+      ]
+    );
   }
+
   return settings.subjects || [];
 }
 
