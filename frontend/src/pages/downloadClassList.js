@@ -6,10 +6,6 @@
 /**
  * Returns subjects array for a given class name based on school config
  */
-// ── PATCH for downloadClassList.js ──────────────────────────
-// Replace your existing getSubjectsForClass with this version.
-// The fix: added [A-Z]? at the end of each regex to handle streams like P5A, P6B, P5C etc.
-
 export function getSubjectsForClass(className = "", settings = {}) {
   if (!className) return settings.subjects || [];
   const cls = className.toUpperCase().trim();
@@ -77,33 +73,36 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty }) {
 
   const subjectHeaders = subjects.map((s) => `<th style="${thStyle}">${abbrev(s)}</th>`).join("");
 
+  // FIX: look up marks from student.marks[subject] with EOT → MT → BOT fallback
   const subjectCells = (student) => {
     if (student._empty) return subjects.map(() => `<td style="${tdStyle}"></td>`).join("");
     return subjects.map((s) => {
-      const key = abbrev(s).replace(/\s/g, "_").toLowerCase();
-      const val = student[key] ?? student[s] ?? student[s.toLowerCase()] ?? student[abbrev(s).toLowerCase()] ?? "";
+      const m = student.marks?.[s] || {};
+      const val = m.eotMk ?? m.mtMk ?? m.botMk ?? "";
       return `<td style="${tdStyle}">${val !== "" ? val : ""}</td>`;
     }).join("");
   };
 
+  // FIX: totalCell uses student.marks too, falls back to _calc.total if present
   const totalCell = (s) => {
     if (!hasTotal) return "";
     if (s._empty) return `<td style="${tdStyle}"></td>`;
-    const total = s.total ?? subjects.reduce((sum, subj) => {
-      const key = abbrev(subj).replace(/\s/g, "_").toLowerCase();
-      const v = Number(s[key] ?? s[subj] ?? s[subj.toLowerCase()] ?? 0);
+    const total = s._calc?.total ?? subjects.reduce((sum, subj) => {
+      const m = s.marks?.[subj] || {};
+      const v = Number(m.eotMk ?? m.mtMk ?? m.botMk ?? NaN);
       return sum + (isNaN(v) ? 0 : v);
     }, 0);
     return `<td style="${tdStyle};font-weight:600">${total || ""}</td>`;
   };
 
+  // FIX: avgCell uses student.marks too, falls back to _calc.average if present
   const avgCell = (s) => {
     if (!hasAvg) return "";
     if (s._empty) return `<td style="${tdStyle}"></td>`;
-    const avg = s.average ?? s.avg ?? (() => {
+    const avg = s._calc?.average ?? (() => {
       const vals = subjects.map((subj) => {
-        const key = abbrev(subj).replace(/\s/g, "_").toLowerCase();
-        return Number(s[key] ?? s[subj] ?? s[subj.toLowerCase()] ?? NaN);
+        const m = s.marks?.[subj] || {};
+        return Number(m.eotMk ?? m.mtMk ?? m.botMk ?? NaN);
       }).filter((v) => !isNaN(v));
       return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1) : "";
     })();
@@ -114,13 +113,13 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty }) {
     <tr style="background:${idx % 2 === 0 ? "#f9fafb" : "#fff"}">
       <td style="${tdStyle}">${s.no}</td>
       <td style="${tdNameStyle}">${s._empty ? "" : s.name ?? s.studentName ?? ""}</td>
-      <td style="${tdStyle}">${s._empty ? "" : s.gender ?? ""}</td>
+      <td style="${tdStyle}">${s._empty ? "" : s.sex ?? s.gender ?? ""}</td>
       ${subjectCells(s)}
       ${hasTotal ? totalCell(s) : ""}
       ${hasAvg   ? avgCell(s)   : ""}
-      <td style="${tdStyle}">${s._empty ? "" : s.position ?? s.pos ?? ""}</td>
-      <td style="${tdStyle}">${s._empty ? "" : s.aggregate ?? s.agg ?? ""}</td>
-      <td style="${tdStyle};font-weight:700">${s._empty ? "" : s.division ?? s.div ?? ""}</td>
+      <td style="${tdStyle}">${s._empty ? "" : s._calc?.position ?? s.position ?? ""}</td>
+      <td style="${tdStyle}">${s._empty ? "" : s.aggregate ?? s._calc?.aggregate ?? s.agg ?? ""}</td>
+      <td style="${tdStyle};font-weight:700">${s._empty ? "" : s._calc?.division ?? s.division ?? s.div ?? ""}</td>
       <td style="${tdStyle}">${s._empty ? "" : s.remarks ?? ""}</td>
     </tr>`).join("");
 
@@ -195,12 +194,18 @@ function buildSubjectSheetHTML({ students, className, subject, settings, markTyp
   const tdNameStyle = `padding:5px 6px;font-size:11px;text-align:left;border:1px solid #666;min-width:260px;font-weight:500;`;
   const tdMarkStyle = `padding:5px 6px;font-size:11px;text-align:center;border:1px solid #666;width:90px;`;
 
-  const tableRows = rows.map((s) => `
+  // For subject mark sheet, show the specific mark type requested
+  const markKey = testLabel === "EOT" ? "eotMk" : testLabel === "MT" ? "mtMk" : "botMk";
+
+  const tableRows = rows.map((s) => {
+    const existingMark = s._empty ? "" : (s.marks?.[subject]?.[markKey] ?? "");
+    return `
     <tr style="background:#fff">
       <td style="${tdStyle}">${s._empty ? "" : s.studentId ?? s.id ?? ""}</td>
       <td style="${tdNameStyle}">${s._empty ? "" : s.name ?? s.studentName ?? ""}</td>
-      <td style="${tdMarkStyle}"></td>
-    </tr>`).join("");
+      <td style="${tdMarkStyle}">${existingMark}</td>
+    </tr>`;
+  }).join("");
 
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/>
@@ -302,15 +307,28 @@ export async function downloadExcelClassList(students, className, settings = {},
 
   // Data rows
   const dataRows = isEmpty
-    ? Array.from({ length: 40 }, (_, i) => [i + 1, "", "", ...subjects.map(() => ""), ...(hasTotal ? [""] : []), ...(hasAvg ? [""] : []), "", "", "", ""])
+    ? Array.from({ length: 40 }, (_, i) => [
+        i + 1, "", "",
+        ...subjects.map(() => ""),
+        ...(hasTotal ? [""] : []),
+        ...(hasAvg   ? [""] : []),
+        "", "", "", "",
+      ])
     : students.map((s, i) => {
+        // FIX: pull from student.marks[subject] with EOT → MT → BOT fallback
         const subjectVals = subjects.map((subj) => {
-          const key = abbrev(subj).replace(/\s/g, "_").toLowerCase();
-          return s[key] ?? s[subj] ?? s[subj.toLowerCase()] ?? "";
+          const m = s.marks?.[subj] || {};
+          return m.eotMk ?? m.mtMk ?? m.botMk ?? "";
         });
+
         const numVals = subjectVals.map((v) => parseFloat(v)).filter((v) => !isNaN(v));
-        const total   = hasTotal && numVals.length ? numVals.reduce((a, b) => a + b, 0) : "";
-        const avg     = hasAvg   && numVals.length ? (numVals.reduce((a, b) => a + b, 0) / numVals.length).toFixed(1) : "";
+        const total   = hasTotal && numVals.length
+          ? (s._calc?.total ?? numVals.reduce((a, b) => a + b, 0))
+          : "";
+        const avg     = hasAvg && numVals.length
+          ? (s._calc?.average ?? (numVals.reduce((a, b) => a + b, 0) / numVals.length).toFixed(1))
+          : "";
+
         return [
           i + 1,
           s.name ?? "",
@@ -319,8 +337,8 @@ export async function downloadExcelClassList(students, className, settings = {},
           ...(hasTotal ? [total] : []),
           ...(hasAvg   ? [avg]   : []),
           s._calc?.position ?? s.position ?? "",
-          s.aggregate ?? s.agg ?? "",
-          s._calc?.division ?? s.division ?? "",
+          s._calc?.aggregate ?? s.aggregate ?? s.agg ?? "",
+          s._calc?.division ?? s.division ?? s.div ?? "",
           s.remarks ?? "",
         ];
       });
@@ -365,6 +383,7 @@ export async function downloadExcelSubjectMarkSheet(students = [], className = "
   const year       = settings.year || new Date().getFullYear();
   const testLabel  = (markType || "BOT").toUpperCase();
   const psmKey     = settings.psmKey || "14:1:1:0:1";
+  const markKey    = testLabel === "EOT" ? "eotMk" : testLabel === "MT" ? "mtMk" : "botMk";
 
   const infoRows = [
     [schoolName],
@@ -378,7 +397,11 @@ export async function downloadExcelSubjectMarkSheet(students = [], className = "
   ];
 
   const dataRows = students.length
-    ? students.map((s) => [s.studentId ?? s.id ?? "", s.name ?? "", ""])
+    ? students.map((s) => [
+        s.studentId ?? s.id ?? "",
+        s.name ?? "",
+        s.marks?.[subject]?.[markKey] ?? "",  // FIX: pre-fill existing mark if available
+      ])
     : Array.from({ length: 40 }, () => ["", "", ""]);
 
   const wsData = [
