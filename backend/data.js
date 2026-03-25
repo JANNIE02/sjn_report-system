@@ -46,19 +46,23 @@ function normalizeSubject(subj = "") {
 }
 
 function getGrade(mark) {
-  if (mark >= 85) return "D1";
-  if (mark >= 70) return "D2";
-  if (mark >= 55) return "D3";
-  if (mark >= 40) return "D4";
-  if (mark >= 30) return "D5";
-  if (mark >= 20) return "D6";
-  if (mark >= 10) return "D7";
-  if (mark >= 5)  return "D8";
-  return "D9";
+  // Must match the grading scale shown in `frontend/src/pages/Reports.jsx`.
+  // D1: 95-100, D2: 80-94, C3: 70-79, C4: 65-69, C5: 60-64,
+  // C6: 55-59, P7: 50-54, P8: 45-49, F9: 0-44
+  if (mark >= 95) return "D1";
+  if (mark >= 80) return "D2";
+  if (mark >= 70) return "C3";
+  if (mark >= 65) return "C4";
+  if (mark >= 60) return "C5";
+  if (mark >= 55) return "C6";
+  if (mark >= 50) return "P7";
+  if (mark >= 45) return "P8";
+  return "F9";
 }
 
 function getAgg(grade) {
-  return { D1:1, D2:2, D3:3, D4:4, D5:5, D6:6, D7:7, D8:8, D9:9 }[grade] || 9;
+  // Convert grade codes into numeric points used for division positioning.
+  return { D1:1, D2:2, C3:3, C4:4, C5:5, C6:6, P7:7, P8:8, F9:9 }[grade] || 9;
 }
 
 function calcStudent(s) {
@@ -69,9 +73,12 @@ function calcStudent(s) {
   calcSubjects.forEach(subj => {
     const m = marks[subj] || {};
     if (!marks[subj]) marks[subj] = {};
-    const bot = parseFloat(m.botMk) || 0;
-    const mt  = parseFloat(m.mtMk)  || 0;
-    const eot = parseFloat(m.eotMk) || 0;
+    // IMPORTANT:
+    // - Explicit "0" must be graded as F9.
+    // - Missing marks (""/null/undefined) must NOT be treated as 0.
+    const bot = (m.botMk === "" || m.botMk === null || m.botMk === undefined) ? NaN : parseFloat(m.botMk);
+    const mt  = (m.mtMk  === "" || m.mtMk  === null || m.mtMk  === undefined) ? NaN : parseFloat(m.mtMk);
+    const eot = (m.eotMk === "" || m.eotMk === null || m.eotMk === undefined) ? NaN : parseFloat(m.eotMk);
     const isNonGraded = NON_GRADED_SUBJECTS.has(normalizeSubject(subj));
 
     // Clear stale grade/agg fields on every recalculation.
@@ -84,9 +91,15 @@ function calcStudent(s) {
 
     if (isNonGraded) return;
 
-    if (bot > 0) { marks[subj].botGrade = getGrade(bot); marks[subj].botAgg = getAgg(marks[subj].botGrade); }
-    if (mt  > 0) { marks[subj].mtGrade  = getGrade(mt);  marks[subj].mtAgg  = getAgg(marks[subj].mtGrade);  }
-    if (eot > 0) {
+    if (Number.isFinite(bot)) {
+      marks[subj].botGrade = getGrade(bot);
+      marks[subj].botAgg = getAgg(marks[subj].botGrade);
+    }
+    if (Number.isFinite(mt)) {
+      marks[subj].mtGrade = getGrade(mt);
+      marks[subj].mtAgg = getAgg(marks[subj].mtGrade);
+    }
+    if (Number.isFinite(eot)) {
       marks[subj].eotGrade = getGrade(eot);
       marks[subj].eotAgg   = getAgg(marks[subj].eotGrade);
       totalAgg += marks[subj].eotAgg;

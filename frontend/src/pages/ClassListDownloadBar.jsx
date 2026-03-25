@@ -216,6 +216,7 @@ export default function ClassListDownloadBar({ students, className, settings }) 
   const [filledFmt,    setFilledFmt]    = useState("pdf");
   const [blankFmt,     setBlankFmt]     = useState("pdf");
   const [marksheetFmt, setMarksheetFmt] = useState("pdf");
+  const [filledMarkType, setFilledMarkType] = useState("EOT");
   const [loadingFilled, setLoadingFilled] = useState(false);
   const [loadingBlank,  setLoadingBlank]  = useState(false);
 
@@ -223,9 +224,9 @@ export default function ClassListDownloadBar({ students, className, settings }) 
     setLoadingFilled(true);
     try {
       if (filledFmt === "xlsx") {
-        await downloadExcelClassList(students, className, settings, false);
+        await downloadExcelClassList(students, className, settings, false, filledMarkType);
       } else {
-        downloadFilledClassList(students, className, settings);
+        downloadFilledClassList(students, className, settings, filledMarkType);
       }
     } finally {
       setLoadingFilled(false);
@@ -236,9 +237,9 @@ export default function ClassListDownloadBar({ students, className, settings }) 
     setLoadingBlank(true);
     try {
       if (blankFmt === "xlsx") {
-        await downloadExcelClassList([], className, settings, true);
+        await downloadExcelClassList([], className, settings, true, filledMarkType);
       } else {
-        downloadEmptyClassList(className, settings);
+        downloadEmptyClassList(className, settings, filledMarkType);
       }
     } finally {
       setLoadingBlank(false);
@@ -269,11 +270,33 @@ export default function ClassListDownloadBar({ students, className, settings }) 
         </span>
       </div>
 
+      {/* Exam type selector (affects Filled Results PDF/Excel) */}
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
+        <span style={{ fontSize: 12, fontWeight: 800, color: "#1a3a5c" }}>Exam type</span>
+        <select
+          value={filledMarkType}
+          onChange={(e) => setFilledMarkType(e.target.value)}
+          style={{
+            padding: "9px 12px",
+            border: "1.5px solid #d1dbe8",
+            borderRadius: 7,
+            fontSize: 13,
+            minWidth: 140,
+            background: "#fff",
+            cursor: "pointer",
+          }}
+        >
+          {["BOT", "MT", "EOT"].map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </select>
+      </div>
+
       {/* Filled results */}
       <DownloadRow
         icon="📋"
         label="Filled Results Sheet"
-        description={`${students.length} student${students.length !== 1 ? "s" : ""} with all recorded marks`}
+        description={`${students.length} student${students.length !== 1 ? "s" : ""} · shows ${filledMarkType} totals/averages`}
         format={filledFmt}
         onFormatChange={setFilledFmt}
         onDownload={handleFilled}

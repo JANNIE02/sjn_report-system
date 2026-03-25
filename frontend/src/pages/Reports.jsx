@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { getStudents, getSettings } from "../api";
 import * as XLSX from "xlsx";
 import { LOGO_B64 } from "../logo";
+import { getSubjectsForClass } from "./downloadClassList";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
@@ -111,10 +112,15 @@ function divisionAutoComment(division) {
 
 // ── PRIMARY REPORT CARD ────────────────────────────────────
 const ReportCard = memo(function ReportCard({ s, settings }) {
-  const subjects = settings.subjects || [];
+  // Use the same subject-key list as mark entry so totals always match saved marks.
+  const subjects = getSubjectsForClass(s?.class || "", settings) || [];
   const marks    = s.marks || {};
+  const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
   const rows     = useMemo(
-    () => subjects.map(subj => ({ subj, ...(marks[subj] || {}) })).filter(r => r.botMk || r.mtMk || r.eotMk),
+    () => subjects
+      .map(subj => ({ subj, ...(marks[subj] || {}) }))
+      // Important: include marks even when they are 0.
+      .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
     [subjects, marks]
   );
   const sumMk    = (key) => rows.reduce((a, r) => a + (parseFloat(r[key]) || 0), 0);
@@ -174,23 +180,26 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
             </tr>
             <tr>
               <th style={TH("left", "22mm")}></th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>AG</th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>AG</th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>AG</th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>AG</th>
-              <th style={TH("center")}></th>
-              <th style={TH("center")}></th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
+              <th style={TH("center", "30mm")}></th>
+              <th style={TH("center", "12mm")}></th>
             </tr>
           </thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
-                <td style={TD("center")}>{r.botMk || ""}</td><td style={TD("center")}>{r.botAgg || ""}</td>
-                <td style={TD("center")}>{r.mtMk  || ""}</td><td style={TD("center")}>{r.mtAgg  || ""}</td>
-                <td style={TD("center")}>{r.eotMk || ""}</td><td style={TD("center")}>{r.eotAgg || ""}</td>
-                <td style={TD("center", false, true)}>{r.eotMk  || ""}</td>
-                <td style={TD("center", false, true)}>{r.eotAgg || ""}</td>
+                <td style={TD("center")}>{renderMaybe(r.botMk)}</td>
+                <td style={TD("center")}>{renderMaybe(r.botAgg)}</td>
+                <td style={TD("center")}>{renderMaybe(r.mtMk)}</td>
+                <td style={TD("center")}>{renderMaybe(r.mtAgg)}</td>
+                <td style={TD("center")}>{renderMaybe(r.eotMk)}</td>
+                <td style={TD("center")}>{renderMaybe(r.eotAgg)}</td>
+                <td style={TD("center", false, true)}>{renderMaybe(r.eotMk)}</td>
+                <td style={TD("center", false, true)}>{renderMaybe(r.eotAgg)}</td>
                 <td style={TD("left")}>{r.comment || primaryAutoComment(r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
@@ -278,10 +287,15 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
 
 // ── PRE-PRIMARY REPORT CARD ────────────────────────────────
 const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
-  const subjects  = settings.subjects || [];
+  // Keep pre-primary subject keys consistent with mark entry.
+  const subjects  = getSubjectsForClass(s?.class || "", settings) || [];
   const marks     = s.marks || {};
+  const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
   const rows      = useMemo(
-    () => subjects.map(subj => ({ subj, ...(marks[subj] || {}) })).filter(r => r.botMk || r.mtMk || r.eotMk),
+    () => subjects
+      .map(subj => ({ subj, ...(marks[subj] || {}) }))
+      // Important: include marks even when they are 0.
+      .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
     [subjects, marks]
   );
   const termLabel = settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3";
@@ -337,22 +351,26 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
             </tr>
             <tr>
               <th style={TH("left", "22mm")}></th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>GR</th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>GR</th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>GR</th>
-              <th style={TH("center", "9mm")}>MK</th><th style={TH("center", "8mm")}>GR</th>
-              <th style={TH("center")}></th>
-              <th style={TH("center")}></th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
+              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
+              <th style={TH("center", "30mm")}></th>
+              <th style={TH("center", "12mm")}></th>
             </tr>
           </thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
-                <td style={TD("center")}>{r.botMk || ""}</td><td style={TD("center", false, true)}>{prePrimaryGrade(r.botMk)}</td>
-                <td style={TD("center")}>{r.mtMk  || ""}</td><td style={TD("center", false, true)}>{prePrimaryGrade(r.mtMk)}</td>
-                <td style={TD("center")}>{r.eotMk || ""}</td><td style={TD("center", false, true)}>{prePrimaryGrade(r.eotMk)}</td>
-                <td style={TD("center")}>{r.eotMk || ""}</td><td style={TD("center", false, true)}>{prePrimaryGrade(r.eotMk)}</td>
+                <td style={TD("center")}>{renderMaybe(r.botMk)}</td>
+                <td style={TD("center")}>{prePrimaryGrade(r.botMk)}</td>
+                <td style={TD("center")}>{renderMaybe(r.mtMk)}</td>
+                <td style={TD("center")}>{prePrimaryGrade(r.mtMk)}</td>
+                <td style={TD("center")}>{renderMaybe(r.eotMk)}</td>
+                <td style={TD("center")}>{prePrimaryGrade(r.eotMk)}</td>
+                <td style={TD("center", false, true)}>{renderMaybe(r.eotMk)}</td>
+                <td style={TD("center", false, true)}>{prePrimaryGrade(r.eotMk)}</td>
                 <td style={TD("left")}>{r.comment || prePrimaryAutoComment(r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
