@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { getStudents, deleteStudent, createStudent, updateStudent } from "../api";
 import ClassListDownloadBar from "./ClassListDownloadBar";
 import { getSubjectsForClass } from "./downloadClassList";
-
+import BulkMarksModal from "./BulkMarksModal";
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 const DIV_BG  = { "1":"#dcfce7","2":"#dbeafe","3":"#fef3c7","4":"#fce7f3","X":"#fee2e2" };
@@ -551,6 +551,7 @@ export default function Students() {
   const [selected,       setSelected]       = useState(new Set());
   const [confirmDelete,  setConfirmDelete]  = useState(false);
   const [bulkDeleting,   setBulkDeleting]   = useState(false);
+  const [bulkMarks, setBulkMarks] = useState(false);
   const fileRef = useRef();
 
   const showToast = (msg, type = "default") => {
@@ -720,14 +721,33 @@ const load = () =>
 
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-        <div>
-          <h1 style={{ fontSize: 20, fontWeight: 800, color: "#1a3a5c", marginBottom: 2 }}>Students</h1>
-          <p style={{ fontSize: 13, color: "#6b7e96", margin: 0 }}>{students.length} student{students.length !== 1 ? "s" : ""} {cls ? `in ${cls}` : "total"}</p>
-        </div>
-        <button onClick={() => setShowForm(v => !v)} style={{ ...btnPrimary, display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Student
-        </button>
-      </div>
+  <div>
+    <h1 style={{ fontSize: 20, fontWeight: 800, color: "#1a3a5c", marginBottom: 2 }}>Students</h1>
+    <p style={{ fontSize: 13, color: "#6b7e96", margin: 0 }}>{students.length} student{students.length !== 1 ? "s" : ""} {cls ? `in ${cls}` : "total"}</p>
+  </div>
+  <div style={{ display: "flex", gap: 8 }}>
+    <button
+      onClick={() => setBulkMarks(true)}
+      style={{ ...btnPrimary, background: "#1a3a5c", display: "flex", alignItems: "center", gap: 6 }}
+    >
+      <span style={{ fontSize: 16, lineHeight: 1 }}>📝</span> Bulk Mark Entry
+    </button>
+    <button onClick={() => setShowForm(v => !v)} style={{ ...btnPrimary, display: "flex", alignItems: "center", gap: 6 }}>
+      <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Student
+    </button>
+  </div>
+</div>
+
+      {/* Bulk Marks Modal */}
+      {bulkMarks && (
+  <BulkMarksModal
+    classes={classes}
+    settings={settings}
+    students={students}
+    onClose={() => setBulkMarks(false)}
+    onSaved={() => { load(); }}
+  />
+)}
 
       {/* Add student form */}
       {showForm && (
