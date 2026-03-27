@@ -52,6 +52,21 @@ function abbrev(subj) {
   return map[subj] || subj.slice(0, 6).toUpperCase();
 }
 
+
+function getGrade(mark) {
+  const m = Number(mark);
+  if (isNaN(m) || mark === "" || mark === null || mark === undefined) return "";
+  if (m >= 90) return "D1";
+  if (m >= 80) return "D2";
+  if (m >= 70) return "C3";
+  if (m >= 60) return "C4";
+  if (m >= 50) return "C5";
+  if (m >= 45) return "C6";
+  if (m >= 40) return "P7";
+  if (m >= 35) return "P8";
+  return "F9";
+}
+
 // ─────────────────────────────────────────────────────────────
 // HTML / PDF builders
 // ─────────────────────────────────────────────────────────────
@@ -70,17 +85,16 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
 
   const renderMaybe = (v) => (v === "" || v === null || v === undefined ? "" : v);
 
-  const calcFromMarks = (student) => {
-    // Match backend behaviour: non-graded subjects won't have agg fields,
-    // so they won't contribute to count/total/avg/division.
+const calcFromMarks = (student) => {
     let totalAgg = 0;
     let totalMk = 0;
     let count = 0;
+    let hasF9 = false;
 
     subjects.forEach((subj) => {
       const aggRaw = student?.marks?.[subj]?.[aggKey];
       const agg = Number(aggRaw);
-      if (Number.isNaN(agg)) return; // not graded for this mark type
+      if (Number.isNaN(agg)) return;
 
       const mkRaw = student?.marks?.[subj]?.[markKey];
       const mk = Number(mkRaw);
@@ -89,21 +103,26 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
         totalMk += mk;
       }
       totalAgg += agg;
+
+      // Check for F9 on EOT only (same as backend)
+      if (isEOT && student?.marks?.[subj]?.eotGrade === "F9") hasF9 = true;
     });
 
     const avg = count ? (totalMk / count).toFixed(1) : "";
-    const division =
-      count === 0
-        ? ""
-        : totalAgg <= count * 2
-          ? "1"
-          : totalAgg <= count * 3
-            ? "2"
-            : totalAgg <= count * 5
-              ? "3"
-              : totalAgg <= count * 7
-                ? "4"
-                : "X";
+
+    let division = "";
+    if (count > 0) {
+      division =
+        totalAgg <= 12 ? "1" :
+        totalAgg <= 24 ? "2" :
+        totalAgg <= 28 ? "3" :
+        totalAgg <= 32 ? "4" :
+        totalAgg <= 36 ? "U" : "X";
+
+      // F9 penalty — same as backend
+      if (hasF9 && division === "1") division = "2";
+      else if (hasF9 && division === "2") division = "3";
+    }
 
     return { count, totalAgg, totalMk, avg, division };
   };
@@ -158,8 +177,10 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
   const thStyle = `padding:5px 4px;font-size:9px;font-weight:700;text-align:center;background:#1a3a5c;color:#fff;border:1px solid #ccc;white-space:nowrap;`;
   const tdStyle = `padding:4px 3px;font-size:9px;text-align:center;border:1px solid #ddd;`;
   const tdNameStyle = `padding:4px 6px;font-size:9px;text-align:left;border:1px solid #ddd;min-width:120px;`;
+   
+  const subjectHeaders = subjects.map((s) => `<th colspan="2" style="${thStyle};text-align:center">${abbrev(s)}</th>`).join("");
 
-  const subjectHeaders = subjects.map((s) => `<th style="${thStyle}">${abbrev(s)}</th>`).join("");
+
 
   // Use the selected exam mark type only (no EOT → MT → BOT fallback chain).
   const subjectCells = (student) => {
@@ -167,7 +188,8 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
     return subjects.map((s) => {
       const m = student.marks?.[s] || {};
       const val = m?.[markKey] ?? "";
-      return `<td style="${tdStyle}">${renderMaybe(val)}</td>`;
+      const grade = getGrade(val);
+     return `<td style="${tdStyle};border-right:none">${renderMaybe(val)}</td><td style="${tdStyle};border-left:1px solid #bbb">${getGrade(val)}</td>`;
     }).join("");
   };
 
@@ -195,7 +217,8 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
       ${hasAvg   ? avgCell(s)   : ""}
       <td style="${tdStyle}">${s._empty ? "" : renderMaybe(s.__position ?? s._calc?.position ?? s.position ?? "")}</td>
       <td style="${tdStyle}">${s._empty ? "" : renderMaybe(s.__totalAgg ?? s._calc?.totalAgg ?? "")}</td>
-      <td style="${tdStyle}">${s._empty ? "" : s.remarks ?? ""}</td>
+      <td style="${tdStyle}">${s._empty ? "" : renderMaybe(s.__division ?? s._calc?.division ?? "")}</td>
+<td style="${tdStyle}">${s._empty ? "" : s.remarks ?? ""}</td>
     </tr>`).join("");
 
   const sheetTitle = isEmpty ? "CLASS LIST TEMPLATE" : (isEOT ? "FINAL RESULTS SHEET" : `${testLabel} RESULTS SHEET`);
@@ -242,7 +265,7 @@ ${isEmpty ? '<div class="watermark">BLANK TEMPLATE — Fill in student details a
       ${hasAvg   ? `<th style="${thStyle}">Avg</th>`   : ""}
       <th style="${thStyle}">Pos.</th>
       <th style="${thStyle}">Agg.</th>
-      <th style="${thStyle}">Remarks</th>
+      <th style="${thStyle}">Div.</th>
     </tr>
   </thead>
   <tbody>${tableRows}</tbody>

@@ -46,9 +46,6 @@ function normalizeSubject(subj = "") {
 }
 
 function getGrade(mark) {
-  // Must match the grading scale shown in `frontend/src/pages/Reports.jsx`.
-  // D1: 95-100, D2: 80-94, C3: 70-79, C4: 65-69, C5: 60-64,
-  // C6: 55-59, P7: 50-54, P8: 45-49, F9: 0-44
   if (mark >= 95) return "D1";
   if (mark >= 80) return "D2";
   if (mark >= 70) return "C3";
@@ -61,60 +58,80 @@ function getGrade(mark) {
 }
 
 function getAgg(grade) {
-  // Convert grade codes into numeric points used for division positioning.
   return { D1:1, D2:2, C3:3, C4:4, C5:5, C6:6, P7:7, P8:8, F9:9 }[grade] || 9;
 }
 
 function calcStudent(s) {
-  let totalAgg = 0, totalMk = 0, count = 0;
+  let botAggTotal = 0, mtAggTotal = 0, eotAggTotal = 0;
+  let totalMk = 0, botCount = 0, mtCount = 0, eotCount = 0;
   const marks = { ...s.marks };
   const calcSubjects = [...new Set([...SUBJECTS, ...Object.keys(marks || {})])];
 
   calcSubjects.forEach(subj => {
     const m = marks[subj] || {};
     if (!marks[subj]) marks[subj] = {};
-    // IMPORTANT:
-    // - Explicit "0" must be graded as F9.
-    // - Missing marks (""/null/undefined) must NOT be treated as 0.
+
     const bot = (m.botMk === "" || m.botMk === null || m.botMk === undefined) ? NaN : parseFloat(m.botMk);
     const mt  = (m.mtMk  === "" || m.mtMk  === null || m.mtMk  === undefined) ? NaN : parseFloat(m.mtMk);
     const eot = (m.eotMk === "" || m.eotMk === null || m.eotMk === undefined) ? NaN : parseFloat(m.eotMk);
     const isNonGraded = NON_GRADED_SUBJECTS.has(normalizeSubject(subj));
 
-    // Clear stale grade/agg fields on every recalculation.
-    delete marks[subj].botGrade;
-    delete marks[subj].botAgg;
-    delete marks[subj].mtGrade;
-    delete marks[subj].mtAgg;
-    delete marks[subj].eotGrade;
-    delete marks[subj].eotAgg;
+    delete marks[subj].botGrade; delete marks[subj].botAgg;
+    delete marks[subj].mtGrade;  delete marks[subj].mtAgg;
+    delete marks[subj].eotGrade; delete marks[subj].eotAgg;
 
     if (isNonGraded) return;
 
     if (Number.isFinite(bot)) {
       marks[subj].botGrade = getGrade(bot);
-      marks[subj].botAgg = getAgg(marks[subj].botGrade);
+      marks[subj].botAgg   = getAgg(marks[subj].botGrade);
+      botAggTotal += marks[subj].botAgg;
+      botCount++;
     }
     if (Number.isFinite(mt)) {
       marks[subj].mtGrade = getGrade(mt);
-      marks[subj].mtAgg = getAgg(marks[subj].mtGrade);
+      marks[subj].mtAgg   = getAgg(marks[subj].mtGrade);
+      mtAggTotal += marks[subj].mtAgg;
+      mtCount++;
     }
     if (Number.isFinite(eot)) {
       marks[subj].eotGrade = getGrade(eot);
       marks[subj].eotAgg   = getAgg(marks[subj].eotGrade);
-      totalAgg += marks[subj].eotAgg;
-      totalMk  += eot;
-      count++;
+      eotAggTotal += marks[subj].eotAgg;
+      totalMk += eot;
+      eotCount++;
     }
   });
-  const avg = count ? (totalMk / count).toFixed(1) : 0;
-  const division =
-    totalAgg <= count * 2 ? "1" :
-    totalAgg <= count * 3 ? "2" :
-    totalAgg <= count * 5 ? "3" :
-    totalAgg <= count * 7 ? "4" : "X";
 
-  return { ...s, marks, _calc: { totalAgg, average: avg, division, subjectCount: count } };
+  const avg = eotCount ? (totalMk / eotCount).toFixed(1) : 0;
+
+  const calcDivision = (aggTotal, count, marksObj, termAggKey) => {
+    if (count === 0) return "X";
+    const hasF9 = Object.values(marksObj).some(m => m[termAggKey] === 9);
+    let division =
+      aggTotal <= 12 ? "1" :
+      aggTotal <= 24 ? "2" :
+      aggTotal <= 28 ? "3" :
+      aggTotal <= 32 ? "4" :
+      aggTotal <= 36 ? "U" : "X";
+    if (hasF9 && division === "1") division = "2";
+    else if (hasF9 && division === "2") division = "3";
+    return division;
+  };
+
+  const botDivision = calcDivision(botAggTotal, botCount, marks, "botAgg");
+  const mtDivision  = calcDivision(mtAggTotal,  mtCount,  marks, "mtAgg");
+  const eotDivision = calcDivision(eotAggTotal, eotCount, marks, "eotAgg");
+
+  return {
+    ...s, marks,
+    _calc: {
+      botAggTotal,  botDivision,
+      mtAggTotal,   mtDivision,
+      totalAgg: eotAggTotal, division: eotDivision,
+      average: avg, subjectCount: eotCount,
+    }
+  };
 }
 
 let students = NAMES.map((name, i) => calcStudent({

@@ -867,7 +867,7 @@ const load = () =>
             </thead>
             <tbody>
               {students.length === 0 && (
-                <tr><td colSpan={11} style={{ padding: 40, textAlign: "center", color: "#6b7e96" }}>
+                <tr><td colSpan={13} style={{ padding: 40, textAlign: "center", color: "#6b7e96" }}>
                   <div style={{ fontSize: 32, marginBottom: 8 }}>🔍</div>
                   <div style={{ fontWeight: 700, marginBottom: 4 }}>No students found</div>
                   <div style={{ fontSize: 12 }}>{search || cls ? "Try clearing your filters" : "Add a student to get started"}</div>
@@ -899,7 +899,22 @@ const load = () =>
                       <div style={{ fontSize: 10, color: "#94a3b8" }}>LIN: {s.conduct?.lin || "—"}</div>
                     </td>
                     <td style={{ ...td, textAlign: "center", fontWeight: 700, color: "#1a3a5c" }}>{s._calc?.average ?? "—"}</td>
-                    <td style={{ ...td, textAlign: "center" }}><DivBadge div={s._calc?.division} /></td>
+                    <td style={{ ...td, textAlign: "center" }}>
+  <details style={{ position: "relative", display: "inline-block" }}>
+    <summary style={{ listStyle: "none", cursor: "pointer", outline: "none" }}>
+      <DivBadge div={s._calc?.division} />
+    </summary>
+    <div style={{ position: "absolute", zIndex: 50, right: 0, top: "110%", background: "#fff", border: "1px solid #d1dbe8", borderRadius: 10, boxShadow: "0 6px 24px rgba(26,58,92,0.14)", padding: "10px 14px", minWidth: 130, textAlign: "left" }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: "#aab4c0", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 8 }}>Divisions</div>
+      {[["BOT", s._calc?.botDivision], ["MT", s._calc?.mtDivision], ["EOT", s._calc?.division]].map(([label, div]) => (
+        <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 12 }}>
+          <span style={{ fontSize: 11, color: "#6b7e96", fontWeight: 600 }}>{label}</span>
+          <DivBadge div={div} />
+        </div>
+      ))}
+    </div>
+  </details>
+</td>
                     <td style={{ ...td, textAlign: "center", color: "#6b7e96" }}>{s._calc?.position ? `${s._calc.position} / ${s._calc.outOf}` : "—"}</td>
                     <td style={{ ...td, minWidth: 210 }} onClick={e => e.stopPropagation()}>
                       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>

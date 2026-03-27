@@ -35,6 +35,22 @@ const TD = (align = "center", bold = false, highlight = false, header = false) =
   background: header ? "rgba(238,220,222,0.6)" : "transparent",
 });
 
+// ── Grade helpers (mirrors data.js) ───────────────────────
+function getGrade(mark) {
+  if (mark >= 95) return "D1";
+  if (mark >= 80) return "D2";
+  if (mark >= 70) return "C3";
+  if (mark >= 65) return "C4";
+  if (mark >= 60) return "C5";
+  if (mark >= 55) return "C6";
+  if (mark >= 50) return "P7";
+  if (mark >= 45) return "P8";
+  return "F9";
+}
+function getAgg(grade) {
+  return { D1:1, D2:2, C3:3, C4:4, C5:5, C6:6, P7:7, P8:8, F9:9 }[grade] || 9;
+}
+
 // ── Watermark (memoised — never re-renders) ────────────────
 const Watermark = memo(() => (
   <img
@@ -110,24 +126,43 @@ function divisionAutoComment(division) {
   );
 }
 
+// ── Compute final mark for a subject row ──────────────────
+function computeFinal(r) {
+  const vals = [r.botMk, r.mtMk, r.eotMk].filter(
+    v => v !== "" && v !== undefined && v !== null
+  );
+  if (!vals.length) return { finalMk: null, finalAgg: null };
+  const avg = vals.reduce((a, v) => a + parseFloat(v), 0) / vals.length;
+  const finalMk = parseFloat(avg.toFixed(1));
+  const finalAgg = getAgg(getGrade(finalMk));
+  return { finalMk, finalAgg };
+}
+
 // ── PRIMARY REPORT CARD ────────────────────────────────────
 const ReportCard = memo(function ReportCard({ s, settings }) {
-  // Use the same subject-key list as mark entry so totals always match saved marks.
-  const subjects = getSubjectsForClass(s?.class || "", settings) || [];
-  const marks    = s.marks || {};
+  const subjects    = getSubjectsForClass(s?.class || "", settings) || [];
+  const marks       = s.marks || {};
   const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
-  const rows     = useMemo(
+
+  const rows = useMemo(
     () => subjects
-      .map(subj => ({ subj, ...(marks[subj] || {}) }))
-      // Important: include marks even when they are 0.
+      .map(subj => {
+        const r = { subj, ...(marks[subj] || {}) };
+        const { finalMk, finalAgg } = computeFinal(r);
+        return { ...r, finalMk, finalAgg };
+      })
       .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
     [subjects, marks]
   );
-  const sumMk    = (key) => rows.reduce((a, r) => a + (parseFloat(r[key]) || 0), 0);
-  const n        = rows.length || 1;
+
+  const sumMk   = (key) => rows.reduce((a, r) => a + (parseFloat(r[key]) || 0), 0);
+  const n       = rows.length || 1;
   const botTotal = sumMk("botMk"); const botAgg = sumMk("botAgg");
   const mtTotal  = sumMk("mtMk");  const mtAgg  = sumMk("mtAgg");
   const eotTotal = sumMk("eotMk"); const eotAgg = sumMk("eotAgg");
+  const finalTotal = rows.reduce((a, r) => a + (r.finalMk || 0), 0);
+  const finalAggTotal = rows.reduce((a, r) => a + (r.finalAgg || 0), 0);
+
   const termLabel = settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3";
 
   return (
@@ -198,9 +233,9 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
                 <td style={TD("center")}>{renderMaybe(r.mtAgg)}</td>
                 <td style={TD("center")}>{renderMaybe(r.eotMk)}</td>
                 <td style={TD("center")}>{renderMaybe(r.eotAgg)}</td>
-                <td style={TD("center", false, true)}>{renderMaybe(r.eotMk)}</td>
-                <td style={TD("center", false, true)}>{renderMaybe(r.eotAgg)}</td>
-                <td style={TD("left")}>{r.comment || primaryAutoComment(r.eotMk)}</td>
+                <td style={TD("center", false, true)}>{r.finalMk ?? ""}</td>
+                <td style={TD("center", false, true)}>{r.finalAgg ?? ""}</td>
+                <td style={TD("left")}>{r.comment || primaryAutoComment(r.finalMk ?? r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
             ))}
@@ -219,10 +254,10 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
           </thead>
           <tbody>
             {[
-              ["TOTAL",     botTotal,                   mtTotal,                   eotTotal,                   eotTotal],
-              ["AVERAGE",   (botTotal / n).toFixed(2),  (mtTotal / n).toFixed(2),  (eotTotal / n).toFixed(2),  (eotTotal / n).toFixed(2)],
-              ["AGGREGATE", botAgg,                     mtAgg,                     eotAgg,                     eotAgg],
-              ["DIVISION",  "—",                        "—",                       s._calc?.division || "—",   s._calc?.division || "—"],
+              ["TOTAL",     botTotal,                        mtTotal,                        eotTotal,                        finalTotal.toFixed(1)],
+              ["AVERAGE",   (botTotal / n).toFixed(2),       (mtTotal / n).toFixed(2),       (eotTotal / n).toFixed(2),       (finalTotal / n).toFixed(2)],
+              ["AGGREGATE", botAgg,                          mtAgg,                          eotAgg,                          finalAggTotal],
+              ["DIVISION",  s._calc?.botDivision || "—",     s._calc?.mtDivision  || "—",    s._calc?.division    || "—",     s._calc?.division    || "—"],
             ].map(([param, b, m, e, f]) => (
               <tr key={param}>
                 <td style={TD("left", true, "", true)} colSpan={2}>{param}</td>
@@ -287,17 +322,22 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
 
 // ── PRE-PRIMARY REPORT CARD ────────────────────────────────
 const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
-  // Keep pre-primary subject keys consistent with mark entry.
-  const subjects  = getSubjectsForClass(s?.class || "", settings) || [];
-  const marks     = s.marks || {};
+  const subjects    = getSubjectsForClass(s?.class || "", settings) || [];
+  const marks       = s.marks || {};
   const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
-  const rows      = useMemo(
+
+  const rows = useMemo(
     () => subjects
-      .map(subj => ({ subj, ...(marks[subj] || {}) }))
-      // Important: include marks even when they are 0.
+      .map(subj => {
+        const r = { subj, ...(marks[subj] || {}) };
+        const vals = [r.botMk, r.mtMk, r.eotMk].filter(v => v !== "" && v !== undefined && v !== null);
+        const finalMk = vals.length ? parseFloat((vals.reduce((a, v) => a + parseFloat(v), 0) / vals.length).toFixed(1)) : null;
+        return { ...r, finalMk };
+      })
       .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
     [subjects, marks]
   );
+
   const termLabel = settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3";
 
   return (
@@ -327,7 +367,6 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
             <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>LIN </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "18mm" }}>{s.conduct?.lin || ""}</span></div>
             <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "18mm" }}>{s.studentId || ""}</span></div>
             <div><span style={{ fontWeight: 700 }}>House </span><span style={{ borderBottom: "1px solid #555", display: "inline-block", minWidth: "18mm" }}>{s.house || ""}</span></div>
-            
           </div>
           <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
             <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "rgba(236,224,226,0.6)" }}>POSITIONING</div>
@@ -369,9 +408,9 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
                 <td style={TD("center")}>{prePrimaryGrade(r.mtMk)}</td>
                 <td style={TD("center")}>{renderMaybe(r.eotMk)}</td>
                 <td style={TD("center")}>{prePrimaryGrade(r.eotMk)}</td>
-                <td style={TD("center", false, true)}>{renderMaybe(r.eotMk)}</td>
-                <td style={TD("center", false, true)}>{prePrimaryGrade(r.eotMk)}</td>
-                <td style={TD("left")}>{r.comment || prePrimaryAutoComment(r.eotMk)}</td>
+                <td style={TD("center", false, true)}>{r.finalMk ?? ""}</td>
+                <td style={TD("center", false, true)}>{r.finalMk !== null ? prePrimaryGrade(r.finalMk) : ""}</td>
+                <td style={TD("left")}>{r.comment || prePrimaryAutoComment(r.finalMk ?? r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
             ))}
@@ -662,316 +701,225 @@ export default function Reports() {
   const clearPreview  = useCallback(() => { setPreview([]); setPreviewPage(0); }, []);
 
   // ── Batch import ───────────────────────────────────────
-const normalizeHeader = (key) =>
-  (key || "")
-    .toString()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+  const normalizeHeader = (key) =>
+    (key || "").toString().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
-const isNumericLike = (value) => {
-  const str = (value ?? "").toString().trim();
-  if (!str) return false;
-  return /^[\d.\-]+$/.test(str);
-};
+  const isNumericLike = (value) => {
+    const str = (value ?? "").toString().trim();
+    if (!str) return false;
+    return /^[\d.\-]+$/.test(str);
+  };
 
-const pickRowValue = (row, preferredKey, aliases = []) => {
-  if (!row || typeof row !== "object") return "";
-
-  // Prefer explicitly mapped key first (manual/auto mapping).
-  if (preferredKey && row[preferredKey] != null && row[preferredKey] !== "") {
-    return row[preferredKey];
-  }
-
-  const aliasSet = new Set(aliases.map(normalizeHeader));
-  for (const [k, v] of Object.entries(row)) {
-    if (!aliasSet.has(normalizeHeader(k))) continue;
-    if (v == null || v === "") continue;
-    return v;
-  }
-  return "";
-};
-
-const pickStudentName = (row, preferredKey) => {
-  const aliases = ["name", "student name", "full name", "pupil name", "learner name"];
-  const preferred = pickRowValue(row, preferredKey, aliases);
-  const preferredStr = (preferred ?? "").toString().trim();
-
-  // Some sheets map to numbering columns (No., Index) by mistake.
-  // If mapped value is numeric-only, fall back to a text-like name column.
-  if (preferredStr && !isNumericLike(preferredStr)) return preferredStr;
-
-  const aliasSet = new Set(aliases.map(normalizeHeader));
-  for (const [k, v] of Object.entries(row || {})) {
-    if (!aliasSet.has(normalizeHeader(k))) continue;
-    const text = (v ?? "").toString().trim();
-    if (!text || isNumericLike(text)) continue;
-    return text;
-  }
-
-  return preferredStr;
-};
-
-const scoreNameColumn = (rows, key) => {
-  if (!key) return 0;
-  let textLike = 0;
-  let nonEmpty = 0;
-  const sample = rows.slice(0, 200);
-  for (const row of sample) {
-    const value = (row?.[key] ?? "").toString().trim();
-    if (!value) continue;
-    nonEmpty += 1;
-    if (!isNumericLike(value) && value.length >= 2) textLike += 1;
-  }
-  if (!nonEmpty) return 0;
-  return textLike / nonEmpty;
-};
-
-const chooseBestNameKey = (rows, headers, preferredKey) => {
-  const aliases = new Set(["name", "student name", "full name", "pupil name", "learner name"]);
-  const aliasHeaders = headers.filter((h) => aliases.has(normalizeHeader(h)));
-  const candidates = [...new Set([preferredKey, ...aliasHeaders].filter(Boolean))];
-  if (!candidates.length) return preferredKey || "";
-
-  let bestKey = candidates[0];
-  let bestScore = -1;
-  for (const key of candidates) {
-    const score = scoreNameColumn(rows, key);
-    if (score > bestScore) {
-      bestScore = score;
-      bestKey = key;
+  const pickRowValue = (row, preferredKey, aliases = []) => {
+    if (!row || typeof row !== "object") return "";
+    if (preferredKey && row[preferredKey] != null && row[preferredKey] !== "") return row[preferredKey];
+    const aliasSet = new Set(aliases.map(normalizeHeader));
+    for (const [k, v] of Object.entries(row)) {
+      if (!aliasSet.has(normalizeHeader(k))) continue;
+      if (v == null || v === "") continue;
+      return v;
     }
-  }
-  return bestKey;
-};
+    return "";
+  };
 
-const cellText = (value) => (value ?? "").toString().trim();
-
-const detectHeaderRowInfo = (matrix) => {
-  const nameAliases = new Set(["name", "student name", "full name", "pupil name", "learner name"]);
-  const sexAliases = new Set(["sex", "gender", "m/f"]);
-  const classAliases = new Set(["class", "grade"]);
-  const houseAliases = new Set(["house"]);
-
-  for (let r = 0; r < Math.min(matrix.length, 20); r++) {
-    const row = matrix[r] || [];
-    let nameIdx = -1;
-    let sexIdx = -1;
-    let classIdx = -1;
-    let houseIdx = -1;
-
-    row.forEach((cell, i) => {
-      const n = normalizeHeader(cellText(cell));
-      if (nameIdx < 0 && nameAliases.has(n)) nameIdx = i;
-      if (sexIdx < 0 && sexAliases.has(n)) sexIdx = i;
-      if (classIdx < 0 && classAliases.has(n)) classIdx = i;
-      if (houseIdx < 0 && houseAliases.has(n)) houseIdx = i;
-    });
-
-    if (nameIdx >= 0) {
-      return { rowIdx: r, nameIdx, sexIdx, classIdx, houseIdx };
+  const pickStudentName = (row, preferredKey) => {
+    const aliases = ["name", "student name", "full name", "pupil name", "learner name"];
+    const preferred = pickRowValue(row, preferredKey, aliases);
+    const preferredStr = (preferred ?? "").toString().trim();
+    if (preferredStr && !isNumericLike(preferredStr)) return preferredStr;
+    const aliasSet = new Set(aliases.map(normalizeHeader));
+    for (const [k, v] of Object.entries(row || {})) {
+      if (!aliasSet.has(normalizeHeader(k))) continue;
+      const text = (v ?? "").toString().trim();
+      if (!text || isNumericLike(text)) continue;
+      return text;
     }
-  }
-  return null;
-};
+    return preferredStr;
+  };
 
-const parseSheetRows = (ws, sheetName) => {
-  const matrix = XLSX.utils.sheet_to_json(ws, { defval: "", header: 1, raw: false });
-  const info = detectHeaderRowInfo(matrix);
-
-  if (!info) return [];
-
-  const parsed = [];
-  for (let r = info.rowIdx + 1; r < matrix.length; r++) {
-    const row = matrix[r] || [];
-    const name = cellText(row[info.nameIdx]);
-    if (!name) continue;
-    if (isNumericLike(name)) continue;
-
-    parsed.push({
-      Name: name,
-      Sex: info.sexIdx >= 0 ? cellText(row[info.sexIdx]) : "",
-      Class: info.classIdx >= 0 ? cellText(row[info.classIdx]) : "",
-      House: info.houseIdx >= 0 ? cellText(row[info.houseIdx]) : "",
-      __sheetClass: cellText(sheetName),
-    });
-  }
-
-  return parsed;
-};
-
-const confirmImport = useCallback(async (overrideMapping, overrideRows) => {
-  const activeMapping = overrideMapping ?? mapping;
-  const activeRows    = overrideRows    ?? xlsRows;
-
-  if (!activeMapping.name) return alert("Map the Name column first.");
-
-  const normalizeClassCode = (value) =>
-    (value || "")
-      .toString()
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, " ");
-
-  const existingKeys = new Set(
-    students.map(s => `${(s.name || "").toLowerCase().trim()}||${normalizeClassCode(s.class)}`)
-  );
-
-  const toImport = [];
-  let skipped = 0;
-
-  for (const row of activeRows) {
-    const name = pickStudentName(row, activeMapping.name);
-    if (!name) continue;
-
-    const cls = (
-      pickRowValue(row, activeMapping.class, ["class", "grade"]) ||
-      row["__sheetClass"] ||
-      ""
-    ).toString().trim().toUpperCase();
-
-    const dedupeKey = `${name.toLowerCase()}||${normalizeClassCode(cls)}`;
-    if (existingKeys.has(dedupeKey)) {
-      skipped++;
-      continue;
+  const scoreNameColumn = (rows, key) => {
+    if (!key) return 0;
+    let textLike = 0, nonEmpty = 0;
+    for (const row of rows.slice(0, 200)) {
+      const value = (row?.[key] ?? "").toString().trim();
+      if (!value) continue;
+      nonEmpty += 1;
+      if (!isNumericLike(value) && value.length >= 2) textLike += 1;
     }
+    return nonEmpty ? textLike / nonEmpty : 0;
+  };
 
-    existingKeys.add(dedupeKey);
+  const chooseBestNameKey = (rows, headers, preferredKey) => {
+    const aliases = new Set(["name", "student name", "full name", "pupil name", "learner name"]);
+    const aliasHeaders = headers.filter(h => aliases.has(normalizeHeader(h)));
+    const candidates = [...new Set([preferredKey, ...aliasHeaders].filter(Boolean))];
+    if (!candidates.length) return preferredKey || "";
+    let bestKey = candidates[0], bestScore = -1;
+    for (const key of candidates) {
+      const score = scoreNameColumn(rows, key);
+      if (score > bestScore) { bestScore = score; bestKey = key; }
+    }
+    return bestKey;
+  };
 
-    toImport.push({
-      name,
+  const cellText = (value) => (value ?? "").toString().trim();
 
-      class: cls,
-      sex: (
-        pickRowValue(row, activeMapping.sex, ["sex", "gender", "m/f"]) ||
-        "M"
-      ).toString().trim(),
-      house: pickRowValue(row, activeMapping.house, ["house"]).toString().trim(),
-    });
-  }
-
-  if (!toImport.length) {
-    setImportMsg(skipped > 0
-      ? `⚠️ All ${skipped} student${skipped !== 1 ? "s" : ""} already exist — nothing imported.`
-      : "⚠️ No valid rows found in the file."
-    );
-    return;
-  }
-
-  setImporting(true);
-  setImportProgress({ done: 0, total: toImport.length });
-  setImportMsg(`⏳ Importing 0 of ${toImport.length}…`);
-
-  const BATCH_SIZE = 10;
-  let done = 0;
-
-  for (let i = 0; i < toImport.length; i += BATCH_SIZE) {
-    await Promise.all(
-      toImport.slice(i, i + BATCH_SIZE).map(student =>
-        fetch(`${BASE}/api/students`, {
-          method:  "POST",
-          headers: { "Content-Type": "application/json" },
-          body:    JSON.stringify({
-            ...student,
-            marks: {},
-            ctComment: "",
-            htComment: "",
-            ctInitials: "",
-            conduct: {},
-          }),
-        })
-      )
-    );
-
-    done += Math.min(BATCH_SIZE, toImport.length - i);
-    setImportProgress({ done, total: toImport.length });
-    setImportMsg(`⏳ Importing ${done} of ${toImport.length}…`);
-  }
-
-  const added   = toImport.length;
-  const summary = skipped > 0
-    ? `✅ Imported ${added} student${added !== 1 ? "s" : ""}. ⚠️ Skipped ${skipped} duplicate${skipped !== 1 ? "s" : ""}.`
-    : `✅ Imported ${added} student${added !== 1 ? "s" : ""}!`;
-
-  setImportMsg(summary);
-  setImporting(false);
-  setXlsRows([]);
-  setXlsHeaders([]);
-
-  const fresh = await fetch(`${BASE}/api/students`).then(r => r.json());
-  setStudents(fresh);
-  setClasses([...new Set(fresh.map(s => s.class).filter(Boolean))].sort());
-}, [mapping, xlsRows, students]);
-  // ── FIXED: read ALL sheets, use sheet name as class fallback ──
-const handleFile = useCallback((e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  if (e.target) e.target.value = "";
-
-  const reader = new FileReader();
-  reader.onload = async (evt) => {
-    const wb = XLSX.read(evt.target.result, { type: "binary" });
-
-    const allData = [];
-
-    for (const sheetName of wb.SheetNames) {
-      const ws = wb.Sheets[sheetName];
-      const parsedRows = parseSheetRows(ws, sheetName);
-
-      if (parsedRows.length > 0) {
-        allData.push(...parsedRows);
-        continue;
-      }
-
-      // Fallback for regular tables where header row is already row 1.
-      const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
-      rows.forEach(row => {
-        const cls =
-          row["class"] ||
-          row["Class"] ||
-          row["CLASS"] ||
-          row["grade"] ||
-          row["Grade"] ||
-          row["GRADE"];
-        if (!cls || cls.toString().trim() === "") {
-          row["__sheetClass"] = sheetName.trim();
-        }
+  const detectHeaderRowInfo = (matrix) => {
+    const nameAliases  = new Set(["name", "student name", "full name", "pupil name", "learner name"]);
+    const sexAliases   = new Set(["sex", "gender", "m/f"]);
+    const classAliases = new Set(["class", "grade"]);
+    const houseAliases = new Set(["house"]);
+    for (let r = 0; r < Math.min(matrix.length, 20); r++) {
+      const row = matrix[r] || [];
+      let nameIdx = -1, sexIdx = -1, classIdx = -1, houseIdx = -1;
+      row.forEach((cell, i) => {
+        const n = normalizeHeader(cellText(cell));
+        if (nameIdx  < 0 && nameAliases.has(n))  nameIdx  = i;
+        if (sexIdx   < 0 && sexAliases.has(n))   sexIdx   = i;
+        if (classIdx < 0 && classAliases.has(n)) classIdx = i;
+        if (houseIdx < 0 && houseAliases.has(n)) houseIdx = i;
       });
-      allData.push(...rows);
+      if (nameIdx >= 0) return { rowIdx: r, nameIdx, sexIdx, classIdx, houseIdx };
+    }
+    return null;
+  };
+
+  const parseSheetRows = (ws, sheetName) => {
+    const matrix = XLSX.utils.sheet_to_json(ws, { defval: "", header: 1, raw: false });
+    const info = detectHeaderRowInfo(matrix);
+    if (!info) return [];
+    const parsed = [];
+    for (let r = info.rowIdx + 1; r < matrix.length; r++) {
+      const row = matrix[r] || [];
+      const name = cellText(row[info.nameIdx]);
+      if (!name || isNumericLike(name)) continue;
+      parsed.push({
+        Name: name,
+        Sex:  info.sexIdx   >= 0 ? cellText(row[info.sexIdx])   : "",
+        Class: info.classIdx >= 0 ? cellText(row[info.classIdx]) : "",
+        House: info.houseIdx >= 0 ? cellText(row[info.houseIdx]) : "",
+        __sheetClass: cellText(sheetName),
+      });
+    }
+    return parsed;
+  };
+
+  const confirmImport = useCallback(async (overrideMapping, overrideRows) => {
+    const activeMapping = overrideMapping ?? mapping;
+    const activeRows    = overrideRows    ?? xlsRows;
+    if (!activeMapping.name) return alert("Map the Name column first.");
+
+    const normalizeClassCode = (value) =>
+      (value || "").toString().trim().toUpperCase().replace(/\s+/g, " ");
+
+    const existingKeys = new Set(
+      students.map(s => `${(s.name || "").toLowerCase().trim()}||${normalizeClassCode(s.class)}`)
+    );
+
+    const toImport = [];
+    let skipped = 0;
+
+    for (const row of activeRows) {
+      const name = pickStudentName(row, activeMapping.name);
+      if (!name) continue;
+      const cls = (
+        pickRowValue(row, activeMapping.class, ["class", "grade"]) ||
+        row["__sheetClass"] || ""
+      ).toString().trim().toUpperCase();
+      const dedupeKey = `${name.toLowerCase()}||${normalizeClassCode(cls)}`;
+      if (existingKeys.has(dedupeKey)) { skipped++; continue; }
+      existingKeys.add(dedupeKey);
+      toImport.push({
+        name, class: cls,
+        sex:   (pickRowValue(row, activeMapping.sex,   ["sex", "gender", "m/f"]) || "M").toString().trim(),
+        house:  pickRowValue(row, activeMapping.house, ["house"]).toString().trim(),
+      });
     }
 
-    if (!allData.length) return alert("No data found in the file.");
-
-    const headers = Object.keys(allData[0]);
-
-    const detect = (patterns) =>
-      headers.find(h => patterns.some(p => h.toLowerCase().trim() === p)) ||
-      headers.find(h => patterns.some(p => h.toLowerCase().trim().includes(p))) ||
-      "";
-
-    const autoMap = {
-      name:  detect(["name", "student name", "full name", "pupil name"]),
-      class: detect(["class", "grade"]) || "__sheetClass",
-      sex:   detect(["sex", "gender", "m/f"]),
-      house: detect(["house"]),
-    };
-
-    // Guard against wrong "name" mapping to numeric columns (e.g. No./Index).
-    autoMap.name = chooseBestNameKey(allData, headers, autoMap.name);
-
-    if (!autoMap.name) {
-      setXlsRows(allData);
-      setXlsHeaders(headers.filter(h => h !== "__sheetClass"));
-      setMapping(autoMap);
-      setImportMsg("⚠️ Could not detect the Name column. Please map it below.");
+    if (!toImport.length) {
+      setImportMsg(skipped > 0
+        ? `⚠️ All ${skipped} student${skipped !== 1 ? "s" : ""} already exist — nothing imported.`
+        : "⚠️ No valid rows found in the file."
+      );
       return;
     }
 
-    await confirmImport(autoMap, allData);
-  };
+    setImporting(true);
+    setImportProgress({ done: 0, total: toImport.length });
+    setImportMsg(`⏳ Importing 0 of ${toImport.length}…`);
 
-  reader.readAsBinaryString(file);
-}, [confirmImport]);
+    const BATCH_SIZE = 10;
+    let done = 0;
+    for (let i = 0; i < toImport.length; i += BATCH_SIZE) {
+      await Promise.all(
+        toImport.slice(i, i + BATCH_SIZE).map(student =>
+          fetch(`${BASE}/api/students`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...student, marks: {}, ctComment: "", htComment: "", ctInitials: "", conduct: {} }),
+          })
+        )
+      );
+      done += Math.min(BATCH_SIZE, toImport.length - i);
+      setImportProgress({ done, total: toImport.length });
+      setImportMsg(`⏳ Importing ${done} of ${toImport.length}…`);
+    }
+
+    const added = toImport.length;
+    setImportMsg(skipped > 0
+      ? `✅ Imported ${added} student${added !== 1 ? "s" : ""}. ⚠️ Skipped ${skipped} duplicate${skipped !== 1 ? "s" : ""}.`
+      : `✅ Imported ${added} student${added !== 1 ? "s" : ""}!`
+    );
+    setImporting(false);
+    setXlsRows([]); setXlsHeaders([]);
+    const fresh = await fetch(`${BASE}/api/students`).then(r => r.json());
+    setStudents(fresh);
+    setClasses([...new Set(fresh.map(s => s.class).filter(Boolean))].sort());
+  }, [mapping, xlsRows, students]);
+
+  const handleFile = useCallback((e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (e.target) e.target.value = "";
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      const wb = XLSX.read(evt.target.result, { type: "binary" });
+      const allData = [];
+      for (const sheetName of wb.SheetNames) {
+        const ws = wb.Sheets[sheetName];
+        const parsedRows = parseSheetRows(ws, sheetName);
+        if (parsedRows.length > 0) { allData.push(...parsedRows); continue; }
+        const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        rows.forEach(row => {
+          const cls = row["class"] || row["Class"] || row["CLASS"] || row["grade"] || row["Grade"] || row["GRADE"];
+          if (!cls || cls.toString().trim() === "") row["__sheetClass"] = sheetName.trim();
+        });
+        allData.push(...rows);
+      }
+      if (!allData.length) return alert("No data found in the file.");
+      const headers = Object.keys(allData[0]);
+      const detect = (patterns) =>
+        headers.find(h => patterns.some(p => h.toLowerCase().trim() === p)) ||
+        headers.find(h => patterns.some(p => h.toLowerCase().trim().includes(p))) || "";
+      const autoMap = {
+        name:  detect(["name", "student name", "full name", "pupil name"]),
+        class: detect(["class", "grade"]) || "__sheetClass",
+        sex:   detect(["sex", "gender", "m/f"]),
+        house: detect(["house"]),
+      };
+      autoMap.name = chooseBestNameKey(allData, headers, autoMap.name);
+      if (!autoMap.name) {
+        setXlsRows(allData);
+        setXlsHeaders(headers.filter(h => h !== "__sheetClass"));
+        setMapping(autoMap);
+        setImportMsg("⚠️ Could not detect the Name column. Please map it below.");
+        return;
+      }
+      await confirmImport(autoMap, allData);
+    };
+    reader.readAsBinaryString(file);
+  }, [confirmImport]);
+
   if (!settings) return <div style={{ padding: 28, color: "#6b7e96" }}>Loading…</div>;
 
   return (
@@ -1153,8 +1101,6 @@ const handleFile = useCallback((e) => {
           )}
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
-
-            {/* Upload zone */}
             <div style={uiCard}>
               <div style={uiCardHead}>📂 Upload Excel / Google Sheets</div>
               <div style={{ padding: 20 }}>
@@ -1183,7 +1129,6 @@ const handleFile = useCallback((e) => {
               </div>
             </div>
 
-            {/* Format guide */}
             <div style={uiCard}>
               <div style={uiCardHead}>ℹ️ Expected Format</div>
               <div style={{ padding: 20, fontSize: 13, color: "#6b7e96" }}>
@@ -1209,7 +1154,6 @@ const handleFile = useCallback((e) => {
             </div>
           </div>
 
-          {/* Manual mapping fallback */}
           {xlsHeaders.length > 0 && (
             <div style={uiCard}>
               <div style={uiCardHead}>🗂️ Map Columns — {xlsRows.length} rows detected</div>
