@@ -397,11 +397,11 @@ export async function downloadExcelClassList(students, className, settings = {},
   const sheetTitle = isEmpty ? "CLASS LIST TEMPLATE" : (isEOT ? "FINAL RESULTS SHEET" : `${testLabel} RESULTS SHEET`);
 
   // ── Column headers — match PDF exactly ────────────────────
-  // Each subject gets TWO columns: "SUBJ" (mark) + "GRD" (grade), just like the PDF colspan="2"
-  const subjectPairs = subjects.flatMap((s) => [abbrev(s), "GRD"]);
+  // Each subject spans TWO columns (mark + grade) with the subject name merged across both,
+  // exactly like the PDF's colspan="2". The second (grade) column header is intentionally blank.
   const colHeaders = [
     "No.", "Student Name", "Sex",
-    ...subjectPairs,
+    ...subjects.flatMap((s) => [abbrev(s), ""]),
     ...(hasTotal ? ["Total"] : []),
     ...(hasAvg   ? ["Avg"]   : []),
     "Pos.", "Agg.", "Div.", "Remarks",
@@ -467,11 +467,20 @@ export async function downloadExcelClassList(students, className, settings = {},
     { wch: 14 },  // Remarks
   ];
 
-  // ── Merge title rows ───────────────────────────────────────
+  // ── Merges ─────────────────────────────────────────────────
   const totalCols = colHeaders.length;
+  const headerRowIndex = 3; // rows: 0=school, 1=title, 2=blank, 3=colHeaders
+
+  // Merge each subject name across its two columns (mark + grade) — mirrors PDF colspan="2"
+  const subjectMerges = subjects.map((_, i) => {
+    const col = 3 + i * 2; // 3 fixed cols (No., Name, Sex) before subjects start
+    return { s: { r: headerRowIndex, c: col }, e: { r: headerRowIndex, c: col + 1 } };
+  });
+
   ws["!merges"] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
-    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } },
+    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } }, // school name row
+    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }, // sheet title row
+    ...subjectMerges,
   ];
 
   // ── Workbook ───────────────────────────────────────────────
