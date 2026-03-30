@@ -13,7 +13,6 @@ const isPrePrimary = (cls) =>
     (cls || "").toUpperCase().replace(/[-_]/g, " ").trim() === p
   );
 
-// ── Shared card border ─────────────────────────────────────
 const B = "1px solid #888";
 
 const TH = (align = "center", width = "") => ({
@@ -35,7 +34,6 @@ const TD = (align = "center", bold = false, highlight = false, header = false) =
   background: header ? "rgba(238,220,222,0.6)" : "transparent",
 });
 
-// ── Grade helpers (mirrors data.js) ───────────────────────
 function getGrade(mark) {
   if (mark >= 95) return "D1";
   if (mark >= 80) return "D2";
@@ -51,7 +49,6 @@ function getAgg(grade) {
   return { D1:1, D2:2, C3:3, C4:4, C5:5, C6:6, P7:7, P8:8, F9:9 }[grade] || 9;
 }
 
-// ── Watermark (memoised — never re-renders) ────────────────
 const Watermark = memo(() => (
   <img
     src={LOGO_B64}
@@ -69,7 +66,6 @@ const Watermark = memo(() => (
   />
 ));
 
-// ── Pre-primary grade ──────────────────────────────────────
 function prePrimaryGrade(mk) {
   const m = parseFloat(mk);
   if (isNaN(m)) return "";
@@ -126,7 +122,6 @@ function divisionAutoComment(division) {
   );
 }
 
-// ── Compute final mark for a subject row ──────────────────
 function computeFinal(r) {
   const vals = [r.botMk, r.mtMk, r.eotMk].filter(
     v => v !== "" && v !== undefined && v !== null
@@ -202,10 +197,12 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
           </div>
         </div>
 
+        {/* ── Subject marks table — single column per exam, subject header spans mark+grade ── */}
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
           <thead>
             <tr>
               <th style={TH("left", "22mm")}>SUBJECT</th>
+              {/* Each exam: subject name spans mark col + grade col, like PDF colspan=2 */}
               <th style={TH("center")} colSpan={2}>BOT</th>
               <th style={TH("center")} colSpan={2}>MT</th>
               <th style={TH("center")} colSpan={2}>EOT</th>
@@ -213,28 +210,23 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
               <th style={TH("center", "30mm")}>TEACHER COMMENTS</th>
               <th style={TH("center", "12mm")}>INITIALS</th>
             </tr>
-            <tr>
-              <th style={TH("left", "22mm")}></th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>AG</th>
-              <th style={TH("center", "30mm")}></th>
-              <th style={TH("center", "12mm")}></th>
-            </tr>
           </thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
-                <td style={TD("center")}>{renderMaybe(r.botMk)}</td>
-                <td style={TD("center")}>{renderMaybe(r.botAgg)}</td>
-                <td style={TD("center")}>{renderMaybe(r.mtMk)}</td>
-                <td style={TD("center")}>{renderMaybe(r.mtAgg)}</td>
-                <td style={TD("center")}>{renderMaybe(r.eotMk)}</td>
-                <td style={TD("center")}>{renderMaybe(r.eotAgg)}</td>
-                <td style={TD("center", false, true)}>{r.finalMk ?? ""}</td>
-                <td style={TD("center", false, true)}>{r.finalAgg ?? ""}</td>
+                {/* BOT: mark | agg */}
+                <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.botMk)}</td>
+                <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{renderMaybe(r.botAgg)}</td>
+                {/* MT: mark | agg */}
+                <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.mtMk)}</td>
+                <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{renderMaybe(r.mtAgg)}</td>
+                {/* EOT: mark | agg */}
+                <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.eotMk)}</td>
+                <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{renderMaybe(r.eotAgg)}</td>
+                {/* FINAL: mark | agg */}
+                <td style={{ ...TD("center", false, true), borderRight: "none" }}>{r.finalMk ?? ""}</td>
+                <td style={{ ...TD("center", false, true), borderLeft: "1px solid #bbb" }}>{r.finalAgg ?? ""}</td>
                 <td style={TD("left")}>{r.comment || primaryAutoComment(r.finalMk ?? r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
@@ -377,6 +369,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
           </div>
         </div>
 
+        {/* ── Subject marks table — single column per exam, subject header spans mark+grade ── */}
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
           <thead>
             <tr>
@@ -388,28 +381,23 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
               <th style={TH("center", "30mm")}>COMMENT</th>
               <th style={TH("center", "12mm")}>INITIALS</th>
             </tr>
-            <tr>
-              <th style={TH("left", "22mm")}></th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
-              <th style={TH("center")}>MK</th><th style={TH("center")}>GR</th>
-              <th style={TH("center", "30mm")}></th>
-              <th style={TH("center", "12mm")}></th>
-            </tr>
           </thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
-                <td style={TD("center")}>{renderMaybe(r.botMk)}</td>
-                <td style={TD("center")}>{prePrimaryGrade(r.botMk)}</td>
-                <td style={TD("center")}>{renderMaybe(r.mtMk)}</td>
-                <td style={TD("center")}>{prePrimaryGrade(r.mtMk)}</td>
-                <td style={TD("center")}>{renderMaybe(r.eotMk)}</td>
-                <td style={TD("center")}>{prePrimaryGrade(r.eotMk)}</td>
-                <td style={TD("center", false, true)}>{r.finalMk ?? ""}</td>
-                <td style={TD("center", false, true)}>{r.finalMk !== null ? prePrimaryGrade(r.finalMk) : ""}</td>
+                {/* BOT: mark | grade */}
+                <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.botMk)}</td>
+                <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{prePrimaryGrade(r.botMk)}</td>
+                {/* MT: mark | grade */}
+                <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.mtMk)}</td>
+                <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{prePrimaryGrade(r.mtMk)}</td>
+                {/* EOT: mark | grade */}
+                <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.eotMk)}</td>
+                <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{prePrimaryGrade(r.eotMk)}</td>
+                {/* FINAL: mark | grade */}
+                <td style={{ ...TD("center", false, true), borderRight: "none" }}>{r.finalMk ?? ""}</td>
+                <td style={{ ...TD("center", false, true), borderLeft: "1px solid #bbb" }}>{r.finalMk !== null ? prePrimaryGrade(r.finalMk) : ""}</td>
                 <td style={TD("left")}>{r.comment || prePrimaryAutoComment(r.finalMk ?? r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
@@ -467,7 +455,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
   );
 });
 
-// ── MARKS ROW — isolated so typing one cell only re-renders that row ──
+// ── MARKS ROW ─────────────────────────────────────────────
 const MarksRow = memo(function MarksRow({ s, i, subjects, marks, setMark }) {
   return (
     <tr style={{ background: i % 2 === 0 ? "#fff" : "#fafbfd" }}>
@@ -490,7 +478,7 @@ const MarksRow = memo(function MarksRow({ s, i, subjects, marks, setMark }) {
   );
 });
 
-// ── MARKS IMPORT — isolated component, no bleed into Reports ──
+// ── MARKS IMPORT ───────────────────────────────────────────
 const MarksImport = memo(function MarksImport() {
   const [students, setStudents] = useState([]);
   const [classes,  setClasses]  = useState([]);
@@ -595,14 +583,7 @@ const MarksImport = memo(function MarksImport() {
             </thead>
             <tbody>
               {filtered.map((s, i) => (
-                <MarksRow
-                  key={s.id}
-                  s={s}
-                  i={i}
-                  subjects={subjects}
-                  marks={marks[s.id] || {}}
-                  setMark={setMark}
-                />
+                <MarksRow key={s.id} s={s} i={i} subjects={subjects} marks={marks[s.id] || {}} setMark={setMark} />
               ))}
             </tbody>
           </table>
@@ -657,7 +638,6 @@ export default function Reports() {
     [preview, previewPage]
   );
 
-  // ── Print ──────────────────────────────────────────────
   const doPrint = useCallback((list) => {
     const old = document.getElementById("sjn-print-root");
     if (old) old.remove();
@@ -700,7 +680,6 @@ export default function Reports() {
   const previewSingle = useCallback(() => { if (!selectedId) return alert("Select a student first."); setPreview(students.filter(s => s.id === selectedId)); setPreviewPage(0); }, [selectedId, students]);
   const clearPreview  = useCallback(() => { setPreview([]); setPreviewPage(0); }, []);
 
-  // ── Batch import ───────────────────────────────────────
   const normalizeHeader = (key) =>
     (key || "").toString().toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 
@@ -937,7 +916,6 @@ export default function Reports() {
 
       <h1 style={{ fontSize: 20, fontWeight: 800, color: "#1a3a5c", marginBottom: 22 }}>Reports</h1>
 
-      {/* Tab bar */}
       <div style={{ display: "flex", borderBottom: "2px solid #d1dbe8", marginBottom: 24 }}>
         {[["print","🖨️ Print Reports"],["marks","📊 Import Marks"],["import","📥 Import Students"]].map(([key, label]) => (
           <button key={key} onClick={() => setActiveTab(key)} style={{ padding: "10px 22px", fontSize: 13, fontWeight: 600, border: "none", background: "transparent", cursor: "pointer", color: activeTab === key ? "#2563a8" : "#6b7e96", borderBottom: activeTab === key ? "2px solid #2563a8" : "2px solid transparent", marginBottom: -2 }}>
@@ -946,12 +924,9 @@ export default function Reports() {
         ))}
       </div>
 
-      {/* ── PRINT TAB ── */}
       {activeTab === "print" && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
-
-            {/* By Class */}
             <div style={uiCard}>
               <div style={uiCardHead}>🏫 By Class</div>
               <div style={{ padding: 20 }}>
@@ -967,7 +942,6 @@ export default function Reports() {
               </div>
             </div>
 
-            {/* Individual student */}
             <div style={uiCard}>
               <div style={uiCardHead}>👤 Individual Student</div>
               <div style={{ padding: 20 }}>
@@ -1038,7 +1012,6 @@ export default function Reports() {
             </div>
           </div>
 
-          {/* Preview panel */}
           {preview.length > 0 && (
             <div style={uiCard}>
               <div style={{ padding: "14px 20px", borderBottom: "1px solid #d1dbe8", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1074,10 +1047,8 @@ export default function Reports() {
         </>
       )}
 
-      {/* ── MARKS TAB ── */}
       {activeTab === "marks" && <MarksImport />}
 
-      {/* ── IMPORT TAB ── */}
       {activeTab === "import" && (
         <div>
           {importMsg && (
@@ -1205,7 +1176,6 @@ export default function Reports() {
   );
 }
 
-// ── Shared UI style constants ──────────────────────────────
 const uiCard     = { background: "#fff", borderRadius: 10, border: "1px solid #d1dbe8", boxShadow: "0 2px 12px rgba(26,58,92,0.10)", overflow: "hidden" };
 const uiCardHead = { padding: "14px 20px", borderBottom: "1px solid #d1dbe8", fontWeight: 700, color: "#1a3a5c", fontSize: 15 };
 const lbl        = { display: "block", fontSize: 11, fontWeight: 700, color: "#6b7e96", marginBottom: 5, textTransform: "uppercase", letterSpacing: "0.5px" };
