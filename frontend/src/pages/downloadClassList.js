@@ -20,7 +20,7 @@ export function getSubjectsForClass(className = "", settings = {}) {
     );
   }
 
-  // Lower Primary P1–P3 (with optional stream letter: P1A, P.2B, P3C …)
+  // Lower Primary P1–P3
   if (/^P[.\s]?[123][A-Z]?$/.test(cls) || /^P(RIMARY)?[.\s]?[123][A-Z]?$/.test(cls)) {
     return (
       settings.classSubjects?.lowerPrimary || [
@@ -29,7 +29,7 @@ export function getSubjectsForClass(className = "", settings = {}) {
     );
   }
 
-  // Upper Primary P4–P7 (with optional stream letter: P4A, P.5B, P6C, P7 …)
+  // Upper Primary P4–P7
   if (/^P[.\s]?[4567][A-Z]?$/.test(cls) || /^P(RIMARY)?[.\s]?[4567][A-Z]?$/.test(cls)) {
     return (
       settings.classSubjects?.upperPrimary || [
@@ -52,23 +52,53 @@ function abbrev(subj) {
   return map[subj] || subj.slice(0, 6).toUpperCase();
 }
 
+// ─────────────────────────────────────────────────────────────
+// Grading scales (from school report card)
+// ─────────────────────────────────────────────────────────────
 
+/** Returns true if the class is a nursery / pre-primary class */
+function isNurseryClass(className = "") {
+  const cls = (className || "").toUpperCase().trim();
+  return ["BABY", "MIDDLE", "TOP", "NURSERY"].some((n) => cls.includes(n));
+}
+
+/** P1–P7 grading scale */
 function getGrade(mark) {
   const m = Number(mark);
   if (isNaN(m) || mark === "" || mark === null || mark === undefined) return "";
-  if (m >= 90) return "D1";
+  if (m >= 95) return "D1";
   if (m >= 80) return "D2";
   if (m >= 70) return "C3";
-  if (m >= 60) return "C4";
-  if (m >= 50) return "C5";
-  if (m >= 45) return "C6";
-  if (m >= 40) return "P7";
-  if (m >= 35) return "P8";
+  if (m >= 65) return "C4";
+  if (m >= 60) return "C5";
+  if (m >= 55) return "C6";
+  if (m >= 50) return "P7";
+  if (m >= 45) return "P8";
   return "F9";
 }
 
+/** Nursery section (Baby–Top) grading scale */
+function getNurseryGrade(mark) {
+  const m = Number(mark);
+  if (isNaN(m) || mark === "" || mark === null || mark === undefined) return "";
+  if (m >= 95) return "A+";
+  if (m >= 90) return "A";
+  if (m >= 80) return "B+";
+  if (m >= 75) return "B";
+  if (m >= 70) return "C+";
+  if (m >= 60) return "C";
+  if (m >= 55) return "D";
+  if (m >= 50) return "E";
+  return "F";
+}
+
+/** Auto-picks the correct grading function based on class name */
+function getGradeForClass(mark, className) {
+  return isNurseryClass(className) ? getNurseryGrade(mark) : getGrade(mark);
+}
+
 // ─────────────────────────────────────────────────────────────
-// Shared calculation helper (used by BOTH HTML and Excel builders)
+// Shared calculation helpers (used by BOTH HTML and Excel)
 // ─────────────────────────────────────────────────────────────
 
 function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
@@ -90,7 +120,6 @@ function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
     }
     totalAgg += agg;
 
-    // Check for F9 on EOT only (same as backend)
     if (isEOT && student?.marks?.[subj]?.eotGrade === "F9") hasF9 = true;
   });
 
@@ -105,7 +134,6 @@ function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
       totalAgg <= 32 ? "4" :
       totalAgg <= 36 ? "U" : "X";
 
-    // F9 penalty — same as backend
     if (hasF9 && division === "1") division = "2";
     else if (hasF9 && division === "2") division = "3";
   }
@@ -113,10 +141,6 @@ function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
   return { count, totalAgg, totalMk, avg, division };
 }
 
-/**
- * Shared sort + display value resolver used by both HTML and Excel.
- * Returns an array of enriched student objects sorted by aggregate (ascending).
- */
 function buildSortedRows(students, subjects, markKey, aggKey, isEOT) {
   const computed = students.map((s) => {
     const metric = calcStudentMetrics(s, subjects, markKey, aggKey, isEOT);
@@ -170,6 +194,7 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
   const aggKey = testLabel === "EOT" ? "eotAgg" : testLabel === "MT" ? "mtAgg" : "botAgg";
   const hasTotal = subjects.length > 1;
   const hasAvg   = subjects.length > 1;
+  const nursery  = isNurseryClass(className);
 
   const renderMaybe = (v) => (v === "" || v === null || v === undefined ? "" : v);
 
@@ -180,7 +205,7 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
   const thStyle = `padding:5px 4px;font-size:9px;font-weight:700;text-align:center;background:#1a3a5c;color:#fff;border:1px solid #ccc;white-space:nowrap;`;
   const tdStyle = `padding:4px 3px;font-size:9px;text-align:center;border:1px solid #ddd;`;
   const tdNameStyle = `padding:4px 6px;font-size:9px;text-align:left;border:1px solid #ddd;min-width:120px;`;
-   
+
   const subjectHeaders = subjects.map((s) => `<th colspan="2" style="${thStyle};text-align:center">${abbrev(s)}</th>`).join("");
 
   const subjectCells = (student) => {
@@ -188,7 +213,8 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
     return subjects.map((s) => {
       const m = student.marks?.[s] || {};
       const val = m?.[markKey] ?? "";
-      return `<td style="${tdStyle};border-right:none">${renderMaybe(val)}</td><td style="${tdStyle};border-left:1px solid #bbb">${getGrade(val)}</td>`;
+      const grade = nursery ? getNurseryGrade(val) : getGrade(val);
+      return `<td style="${tdStyle};border-right:none">${renderMaybe(val)}</td><td style="${tdStyle};border-left:1px solid #bbb">${grade}</td>`;
     }).join("");
   };
 
@@ -219,6 +245,9 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
     </tr>`).join("");
 
   const sheetTitle = isEmpty ? "CLASS LIST TEMPLATE" : (isEOT ? "FINAL RESULTS SHEET" : `${testLabel} RESULTS SHEET`);
+  const gradingNote = nursery
+    ? "Nursery Grading: A+(95-100) A(90-94) B+(80-89) B(75-79) C+(70-74) C(60-69) D(55-59) E(50-54) F(0-49)"
+    : "Grading: D1(95-100) D2(80-94) C3(70-79) C4(65-69) C5(60-64) C6(55-59) P7(50-54) P8(45-49) F9(0-44)";
 
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/>
@@ -269,6 +298,7 @@ ${isEmpty ? '<div class="watermark">BLANK TEMPLATE — Fill in student details a
   <tbody>${tableRows}</tbody>
 </table>
 <div class="legend">
+  ${gradingNote}<br/>
   Subjects: ${subjects.join(" | ")} &nbsp;·&nbsp;
   Generated: ${new Date().toLocaleDateString("en-UG", { day: "2-digit", month: "long", year: "numeric" })}
   ${isEmpty ? " &nbsp;·&nbsp; TEMPLATE – no student data" : ""}
@@ -377,8 +407,9 @@ async function ensureXLSX() {
 
 /**
  * Download class results as an Excel (.xlsx) file.
- * Now mirrors the PDF layout exactly:
+ * Mirrors the PDF layout exactly:
  *   No. | Student Name | Sex | [SUBJ mark + grade] x N | Total | Avg | Pos. | Agg. | Div. | Remarks
+ * Grading auto-switches: Nursery uses A+/A/B+… scale, P1-P7 uses D1/D2/C3… scale.
  */
 export async function downloadExcelClassList(students, className, settings = {}, isEmpty = false, markType = "EOT") {
   const XLSX = await ensureXLSX();
@@ -392,13 +423,11 @@ export async function downloadExcelClassList(students, className, settings = {},
   const aggKey     = testLabel === "EOT" ? "eotAgg" : testLabel === "MT" ? "mtAgg" : "botAgg";
   const hasTotal   = subjects.length > 1;
   const hasAvg     = subjects.length > 1;
+  const nursery    = isNurseryClass(className);
 
-  // ── Title / info rows ──────────────────────────────────────
   const sheetTitle = isEmpty ? "CLASS LIST TEMPLATE" : (isEOT ? "FINAL RESULTS SHEET" : `${testLabel} RESULTS SHEET`);
 
-  // ── Column headers — match PDF exactly ────────────────────
-  // Each subject spans TWO columns (mark + grade) with the subject name merged across both,
-  // exactly like the PDF's colspan="2". The second (grade) column header is intentionally blank.
+  // Each subject spans TWO columns (mark + grade), subject name merged across both — mirrors PDF colspan="2"
   const colHeaders = [
     "No.", "Student Name", "Sex",
     ...subjects.flatMap((s) => [abbrev(s), ""]),
@@ -407,11 +436,10 @@ export async function downloadExcelClassList(students, className, settings = {},
     "Pos.", "Agg.", "Div.", "Remarks",
   ];
 
-  // ── Data rows ──────────────────────────────────────────────
   const dataRows = isEmpty
     ? Array.from({ length: 40 }, (_, i) => [
         i + 1, "", "",
-        ...subjects.flatMap(() => ["", ""]),   // mark + grade columns
+        ...subjects.flatMap(() => ["", ""]),
         ...(hasTotal ? [""] : []),
         ...(hasAvg   ? [""] : []),
         "", "", "", "",
@@ -422,11 +450,8 @@ export async function downloadExcelClassList(students, className, settings = {},
           const subjectVals = subjects.flatMap((subj) => {
             const m = s.marks?.[subj] || {};
             const val = m?.[markKey] ?? "";
-            const grade = getGrade(val);
-            return [
-              val === null || val === undefined ? "" : val,
-              grade,
-            ];
+            const grade = nursery ? getNurseryGrade(val) : getGrade(val);
+            return [val === null || val === undefined ? "" : val, grade];
           });
 
           return [
@@ -444,7 +469,6 @@ export async function downloadExcelClassList(students, className, settings = {},
         });
       })();
 
-  // ── Build worksheet ────────────────────────────────────────
   const infoRows = [
     [schoolName],
     [`${sheetTitle} — ${className.toUpperCase()} | ${term} ${year}`],
@@ -453,37 +477,34 @@ export async function downloadExcelClassList(students, className, settings = {},
 
   const ws = XLSX.utils.aoa_to_sheet([...infoRows, colHeaders, ...dataRows]);
 
-  // ── Column widths (mark cols narrow, grade cols very narrow) ──
   ws["!cols"] = [
-    { wch: 5 },   // No.
-    { wch: 28 },  // Student Name
-    { wch: 5 },   // Sex
-    ...subjects.flatMap(() => [{ wch: 7 }, { wch: 5 }]),  // mark + grade per subject
+    { wch: 5 },
+    { wch: 28 },
+    { wch: 5 },
+    ...subjects.flatMap(() => [{ wch: 7 }, { wch: 5 }]),
     ...(hasTotal ? [{ wch: 7 }] : []),
     ...(hasAvg   ? [{ wch: 7 }] : []),
-    { wch: 5 },   // Pos.
-    { wch: 6 },   // Agg.
-    { wch: 5 },   // Div.
-    { wch: 14 },  // Remarks
+    { wch: 5 },
+    { wch: 6 },
+    { wch: 5 },
+    { wch: 14 },
   ];
 
-  // ── Merges ─────────────────────────────────────────────────
   const totalCols = colHeaders.length;
-  const headerRowIndex = 3; // rows: 0=school, 1=title, 2=blank, 3=colHeaders
+  const headerRowIndex = 3; // 0=school, 1=title, 2=blank, 3=colHeaders
 
-  // Merge each subject name across its two columns (mark + grade) — mirrors PDF colspan="2"
+  // Merge each subject name across its mark+grade columns — mirrors PDF colspan="2"
   const subjectMerges = subjects.map((_, i) => {
-    const col = 3 + i * 2; // 3 fixed cols (No., Name, Sex) before subjects start
+    const col = 3 + i * 2;
     return { s: { r: headerRowIndex, c: col }, e: { r: headerRowIndex, c: col + 1 } };
   });
 
   ws["!merges"] = [
-    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } }, // school name row
-    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } }, // sheet title row
+    { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
+    { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } },
     ...subjectMerges,
   ];
 
-  // ── Workbook ───────────────────────────────────────────────
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, `${className} ${testLabel} Results`);
 
@@ -551,7 +572,7 @@ export async function downloadExcelSubjectMarkSheet(students = [], className = "
 }
 
 // ─────────────────────────────────────────────────────────────
-// Original PDF/HTML exports (unchanged public API)
+// PDF/HTML exports
 // ─────────────────────────────────────────────────────────────
 
 export function downloadFilledClassList(students, className, settings = {}, markType = "EOT") {
