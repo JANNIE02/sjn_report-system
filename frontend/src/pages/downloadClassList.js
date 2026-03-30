@@ -68,6 +68,94 @@ function getGrade(mark) {
 }
 
 // ─────────────────────────────────────────────────────────────
+// Shared calculation helper (used by BOTH HTML and Excel builders)
+// ─────────────────────────────────────────────────────────────
+
+function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
+  let totalAgg = 0;
+  let totalMk = 0;
+  let count = 0;
+  let hasF9 = false;
+
+  subjects.forEach((subj) => {
+    const aggRaw = student?.marks?.[subj]?.[aggKey];
+    const agg = Number(aggRaw);
+    if (Number.isNaN(agg)) return;
+
+    const mkRaw = student?.marks?.[subj]?.[markKey];
+    const mk = Number(mkRaw);
+    if (!Number.isNaN(mk) && mk > 0) {
+      count += 1;
+      totalMk += mk;
+    }
+    totalAgg += agg;
+
+    // Check for F9 on EOT only (same as backend)
+    if (isEOT && student?.marks?.[subj]?.eotGrade === "F9") hasF9 = true;
+  });
+
+  const avg = count ? (totalMk / count).toFixed(1) : "";
+
+  let division = "";
+  if (count > 0) {
+    division =
+      totalAgg <= 12 ? "1" :
+      totalAgg <= 24 ? "2" :
+      totalAgg <= 28 ? "3" :
+      totalAgg <= 32 ? "4" :
+      totalAgg <= 36 ? "U" : "X";
+
+    // F9 penalty — same as backend
+    if (hasF9 && division === "1") division = "2";
+    else if (hasF9 && division === "2") division = "3";
+  }
+
+  return { count, totalAgg, totalMk, avg, division };
+}
+
+/**
+ * Shared sort + display value resolver used by both HTML and Excel.
+ * Returns an array of enriched student objects sorted by aggregate (ascending).
+ */
+function buildSortedRows(students, subjects, markKey, aggKey, isEOT) {
+  const computed = students.map((s) => {
+    const metric = calcStudentMetrics(s, subjects, markKey, aggKey, isEOT);
+
+    const backendAgg = s?._calc?.totalAgg;
+    const backendAvg = s?._calc?.average;
+    const backendDiv = s?._calc?.division;
+
+    const sortAgg = isEOT && backendAgg != null ? Number(backendAgg) : metric.totalAgg;
+
+    const totalAggDisplay = metric.count > 0
+      ? (isEOT && backendAgg != null ? backendAgg : metric.totalAgg)
+      : "";
+    const avgDisplay = metric.count > 0
+      ? (isEOT && backendAvg != null ? backendAvg : metric.avg)
+      : "";
+    const divisionDisplay = metric.count > 0
+      ? (isEOT && backendDiv != null ? backendDiv : metric.division)
+      : "";
+    const totalMkDisplay = metric.count > 0 ? metric.totalMk : "";
+
+    return { s, sortAgg, totalAggDisplay, avgDisplay, divisionDisplay, totalMkDisplay };
+  });
+
+  computed.sort((a, b) => (Number(a.sortAgg) || 0) - (Number(b.sortAgg) || 0));
+
+  return computed.map((x, i) => ({
+    ...x.s,
+    no: i + 1,
+    __position: i + 1,
+    __outOf: computed.length,
+    __totalMk: x.totalMkDisplay,
+    __avg: x.avgDisplay,
+    __totalAgg: x.totalAggDisplay,
+    __division: x.divisionDisplay,
+  }));
+}
+
+// ─────────────────────────────────────────────────────────────
 // HTML / PDF builders
 // ─────────────────────────────────────────────────────────────
 
@@ -85,94 +173,9 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
 
   const renderMaybe = (v) => (v === "" || v === null || v === undefined ? "" : v);
 
-const calcFromMarks = (student) => {
-    let totalAgg = 0;
-    let totalMk = 0;
-    let count = 0;
-    let hasF9 = false;
-
-    subjects.forEach((subj) => {
-      const aggRaw = student?.marks?.[subj]?.[aggKey];
-      const agg = Number(aggRaw);
-      if (Number.isNaN(agg)) return;
-
-      const mkRaw = student?.marks?.[subj]?.[markKey];
-      const mk = Number(mkRaw);
-      if (!Number.isNaN(mk) && mk > 0) {
-        count += 1;
-        totalMk += mk;
-      }
-      totalAgg += agg;
-
-      // Check for F9 on EOT only (same as backend)
-      if (isEOT && student?.marks?.[subj]?.eotGrade === "F9") hasF9 = true;
-    });
-
-    const avg = count ? (totalMk / count).toFixed(1) : "";
-
-    let division = "";
-    if (count > 0) {
-      division =
-        totalAgg <= 12 ? "1" :
-        totalAgg <= 24 ? "2" :
-        totalAgg <= 28 ? "3" :
-        totalAgg <= 32 ? "4" :
-        totalAgg <= 36 ? "U" : "X";
-
-      // F9 penalty — same as backend
-      if (hasF9 && division === "1") division = "2";
-      else if (hasF9 && division === "2") division = "3";
-    }
-
-    return { count, totalAgg, totalMk, avg, division };
-  };
-
   const rows = isEmpty
     ? Array.from({ length: 40 }, (_, i) => ({ _empty: true, no: i + 1 }))
-    : (() => {
-        const computed = students.map((s) => {
-          const metric = calcFromMarks(s);
-
-          // Use backend aggregate/average for EOT when present (fixes "aggregate" vs "totalAgg").
-          const backendAgg = s?._calc?.totalAgg;
-          const backendAvg = s?._calc?.average;
-          const backendDiv = s?._calc?.division;
-
-          const sortAgg = isEOT && backendAgg != null ? Number(backendAgg) : metric.totalAgg;
-          const totalAggDisplay = metric.count > 0
-            ? (isEOT && backendAgg != null ? backendAgg : metric.totalAgg)
-            : "";
-          const avgDisplay = metric.count > 0
-            ? (isEOT && backendAvg != null ? backendAvg : metric.avg)
-            : "";
-          const divisionDisplay = metric.count > 0
-            ? (isEOT && backendDiv != null ? backendDiv : metric.division)
-            : "";
-          const totalMkDisplay = metric.count > 0 ? metric.totalMk : "";
-
-          return {
-            s,
-            sortAgg,
-            totalAggDisplay,
-            avgDisplay,
-            divisionDisplay,
-            totalMkDisplay,
-          };
-        });
-
-        computed.sort((a, b) => (Number(a.sortAgg) || 0) - (Number(b.sortAgg) || 0));
-
-        return computed.map((x, i) => ({
-          ...x.s,
-          no: i + 1,
-          __position: i + 1,
-          __outOf: computed.length,
-          __totalMk: x.totalMkDisplay,
-          __avg: x.avgDisplay,
-          __totalAgg: x.totalAggDisplay,
-          __division: x.divisionDisplay,
-        }));
-      })();
+    : buildSortedRows(students, subjects, markKey, aggKey, isEOT);
 
   const thStyle = `padding:5px 4px;font-size:9px;font-weight:700;text-align:center;background:#1a3a5c;color:#fff;border:1px solid #ccc;white-space:nowrap;`;
   const tdStyle = `padding:4px 3px;font-size:9px;text-align:center;border:1px solid #ddd;`;
@@ -180,27 +183,21 @@ const calcFromMarks = (student) => {
    
   const subjectHeaders = subjects.map((s) => `<th colspan="2" style="${thStyle};text-align:center">${abbrev(s)}</th>`).join("");
 
-
-
-  // Use the selected exam mark type only (no EOT → MT → BOT fallback chain).
   const subjectCells = (student) => {
-    if (student._empty) return subjects.map(() => `<td style="${tdStyle}"></td>`).join("");
+    if (student._empty) return subjects.map(() => `<td style="${tdStyle}"></td><td style="${tdStyle}"></td>`).join("");
     return subjects.map((s) => {
       const m = student.marks?.[s] || {};
       const val = m?.[markKey] ?? "";
-      const grade = getGrade(val);
-     return `<td style="${tdStyle};border-right:none">${renderMaybe(val)}</td><td style="${tdStyle};border-left:1px solid #bbb">${getGrade(val)}</td>`;
+      return `<td style="${tdStyle};border-right:none">${renderMaybe(val)}</td><td style="${tdStyle};border-left:1px solid #bbb">${getGrade(val)}</td>`;
     }).join("");
   };
 
-  // Total / Avg are derived from marks for the selected exam type.
   const totalCell = (s) => {
     if (!hasTotal) return "";
     if (s._empty) return `<td style="${tdStyle}"></td>`;
     return `<td style="${tdStyle};font-weight:600">${renderMaybe(s.__totalMk)}</td>`;
   };
 
-  // Average is derived from marks for the selected exam type.
   const avgCell = (s) => {
     if (!hasAvg) return "";
     if (s._empty) return `<td style="${tdStyle}"></td>`;
@@ -218,7 +215,7 @@ const calcFromMarks = (student) => {
       <td style="${tdStyle}">${s._empty ? "" : renderMaybe(s.__position ?? s._calc?.position ?? s.position ?? "")}</td>
       <td style="${tdStyle}">${s._empty ? "" : renderMaybe(s.__totalAgg ?? s._calc?.totalAgg ?? "")}</td>
       <td style="${tdStyle}">${s._empty ? "" : renderMaybe(s.__division ?? s._calc?.division ?? "")}</td>
-<td style="${tdStyle}">${s._empty ? "" : s.remarks ?? ""}</td>
+      <td style="${tdStyle}">${s._empty ? "" : s.remarks ?? ""}</td>
     </tr>`).join("");
 
   const sheetTitle = isEmpty ? "CLASS LIST TEMPLATE" : (isEOT ? "FINAL RESULTS SHEET" : `${testLabel} RESULTS SHEET`);
@@ -266,6 +263,7 @@ ${isEmpty ? '<div class="watermark">BLANK TEMPLATE — Fill in student details a
       <th style="${thStyle}">Pos.</th>
       <th style="${thStyle}">Agg.</th>
       <th style="${thStyle}">Div.</th>
+      <th style="${thStyle}">Remarks</th>
     </tr>
   </thead>
   <tbody>${tableRows}</tbody>
@@ -293,7 +291,6 @@ function buildSubjectSheetHTML({ students, className, subject, settings, markTyp
   const tdNameStyle = `padding:5px 6px;font-size:11px;text-align:left;border:1px solid #666;min-width:260px;font-weight:500;`;
   const tdMarkStyle = `padding:5px 6px;font-size:11px;text-align:center;border:1px solid #666;width:90px;`;
 
-  // For subject mark sheet, show the specific mark type requested
   const markKey = testLabel === "EOT" ? "eotMk" : testLabel === "MT" ? "mtMk" : "botMk";
 
   const tableRows = rows.map((s) => {
@@ -380,7 +377,8 @@ async function ensureXLSX() {
 
 /**
  * Download class results as an Excel (.xlsx) file.
- * Pass isEmpty=true for a blank template.
+ * Now mirrors the PDF layout exactly:
+ *   No. | Student Name | Sex | [SUBJ mark + grade] x N | Total | Avg | Pos. | Agg. | Div. | Remarks
  */
 export async function downloadExcelClassList(students, className, settings = {}, isEmpty = false, markType = "EOT") {
   const XLSX = await ensureXLSX();
@@ -388,146 +386,95 @@ export async function downloadExcelClassList(students, className, settings = {},
   const schoolName = settings.schoolName || "Standard Junior Ntungamo";
   const term       = settings.term  || "Term 2";
   const year       = settings.year  || new Date().getFullYear();
-  const markTypeNormalized = (markType || "EOT").toString().toUpperCase();
-  const testLabel = markTypeNormalized;
-  const isEOT = testLabel === "EOT";
-  const markKey = testLabel === "EOT" ? "eotMk" : testLabel === "MT" ? "mtMk" : "botMk";
-  const aggKey = testLabel === "EOT" ? "eotAgg" : testLabel === "MT" ? "mtAgg" : "botAgg";
+  const testLabel  = (markType || "EOT").toString().toUpperCase();
+  const isEOT      = testLabel === "EOT";
+  const markKey    = testLabel === "EOT" ? "eotMk" : testLabel === "MT" ? "mtMk" : "botMk";
+  const aggKey     = testLabel === "EOT" ? "eotAgg" : testLabel === "MT" ? "mtAgg" : "botAgg";
   const hasTotal   = subjects.length > 1;
   const hasAvg     = subjects.length > 1;
 
-  // Title / info rows
+  // ── Title / info rows ──────────────────────────────────────
   const sheetTitle = isEmpty ? "CLASS LIST TEMPLATE" : (isEOT ? "FINAL RESULTS SHEET" : `${testLabel} RESULTS SHEET`);
-  const info = [
-    [schoolName],
-    [sheetTitle, `${className.toUpperCase()} | ${term} ${year}`],
-    [],
+
+  // ── Column headers — match PDF exactly ────────────────────
+  // Each subject gets TWO columns: "SUBJ" (mark) + "GRD" (grade), just like the PDF colspan="2"
+  const subjectPairs = subjects.flatMap((s) => [abbrev(s), "GRD"]);
+  const colHeaders = [
+    "No.", "Student Name", "Sex",
+    ...subjectPairs,
+    ...(hasTotal ? ["Total"] : []),
+    ...(hasAvg   ? ["Avg"]   : []),
+    "Pos.", "Agg.", "Div.", "Remarks",
   ];
 
-  // Column headers
-  const colHeaders = ["No.", "Student Name", "Sex", ...subjects.map(abbrev)];
-  if (hasTotal) colHeaders.push("Total");
-  if (hasAvg)   colHeaders.push("Average");
-  colHeaders.push("Pos.", "Agg.", "Remarks");
-
-  // Data rows
+  // ── Data rows ──────────────────────────────────────────────
   const dataRows = isEmpty
     ? Array.from({ length: 40 }, (_, i) => [
         i + 1, "", "",
-        ...subjects.map(() => ""),
+        ...subjects.flatMap(() => ["", ""]),   // mark + grade columns
         ...(hasTotal ? [""] : []),
         ...(hasAvg   ? [""] : []),
-        "", "", "",
+        "", "", "", "",
       ])
     : (() => {
-        const calcFromMarks = (student) => {
-          let totalAgg = 0;
-          let totalMk = 0;
-          let count = 0;
-
-          subjects.forEach((subj) => {
-            const aggRaw = student?.marks?.[subj]?.[aggKey];
-            const agg = Number(aggRaw);
-            if (Number.isNaN(agg)) return;
-
-            const mkRaw = student?.marks?.[subj]?.[markKey];
-            const mk = Number(mkRaw);
-            if (!Number.isNaN(mk) && mk > 0) {
-              count += 1;
-              totalMk += mk;
-            }
-            totalAgg += agg;
-          });
-
-          const avg = count ? (totalMk / count).toFixed(1) : "";
-          const division =
-            count === 0
-              ? ""
-              : totalAgg <= count * 2
-                ? "1"
-                : totalAgg <= count * 3
-                  ? "2"
-                  : totalAgg <= count * 5
-                    ? "3"
-                    : totalAgg <= count * 7
-                      ? "4"
-                      : "X";
-
-          return { count, totalAgg, totalMk, avg, division };
-        };
-
-        const computed = students.map((s) => {
-          const metric = calcFromMarks(s);
-          const backendAgg = s?._calc?.totalAgg;
-          const backendAvg = s?._calc?.average;
-          const backendDiv = s?._calc?.division;
-
-          const sortAgg = isEOT && backendAgg != null ? Number(backendAgg) : metric.totalAgg;
-
-          const totalAggDisplay = metric.count > 0
-            ? (isEOT && backendAgg != null ? backendAgg : metric.totalAgg)
-            : "";
-          const avgDisplay = metric.count > 0
-            ? (isEOT && backendAvg != null ? backendAvg : metric.avg)
-            : "";
-          const divisionDisplay = metric.count > 0
-            ? (isEOT && backendDiv != null ? backendDiv : metric.division)
-            : "";
-          const totalMkDisplay = metric.count > 0 ? metric.totalMk : "";
-
-          return {
-            s,
-            sortAgg,
-            totalAggDisplay,
-            avgDisplay,
-            divisionDisplay,
-            totalMkDisplay,
-          };
-        });
-
-        computed.sort((a, b) => (Number(a.sortAgg) || 0) - (Number(b.sortAgg) || 0));
-
-        return computed.map((x, i) => {
-          const s = x.s;
-
-          const subjectVals = subjects.map((subj) => {
+        const sorted = buildSortedRows(students, subjects, markKey, aggKey, isEOT);
+        return sorted.map((s) => {
+          const subjectVals = subjects.flatMap((subj) => {
             const m = s.marks?.[subj] || {};
-            const v = m?.[markKey] ?? "";
-            return v === null || v === undefined ? "" : v;
+            const val = m?.[markKey] ?? "";
+            const grade = getGrade(val);
+            return [
+              val === null || val === undefined ? "" : val,
+              grade,
+            ];
           });
 
           return [
-            i + 1,
+            s.no,
             s.name ?? "",
             s.sex ?? s.gender ?? "",
             ...subjectVals,
-            ...(hasTotal ? [x.totalMkDisplay] : []),
-            ...(hasAvg   ? [x.avgDisplay]   : []),
-            i + 1,
-            x.totalAggDisplay,
+            ...(hasTotal ? [s.__totalMk === "" ? "" : s.__totalMk] : []),
+            ...(hasAvg   ? [s.__avg     === "" ? "" : s.__avg]     : []),
+            s.__position ?? "",
+            s.__totalAgg ?? "",
+            s.__division ?? "",
             s.remarks ?? "",
           ];
         });
       })();
 
-  const ws = XLSX.utils.aoa_to_sheet([...info, colHeaders, ...dataRows]);
-
-  // Column widths
-  ws["!cols"] = [
-    { wch: 5 }, { wch: 28 }, { wch: 6 },
-    ...subjects.map(() => ({ wch: 8 })),
-    ...(hasTotal ? [{ wch: 8 }] : []),
-    ...(hasAvg   ? [{ wch: 8 }] : []),
-    { wch: 6 }, { wch: 6 }, { wch: 14 },
+  // ── Build worksheet ────────────────────────────────────────
+  const infoRows = [
+    [schoolName],
+    [`${sheetTitle} — ${className.toUpperCase()} | ${term} ${year}`],
+    [],
   ];
 
-  // Merge title rows across all columns
+  const ws = XLSX.utils.aoa_to_sheet([...infoRows, colHeaders, ...dataRows]);
+
+  // ── Column widths (mark cols narrow, grade cols very narrow) ──
+  ws["!cols"] = [
+    { wch: 5 },   // No.
+    { wch: 28 },  // Student Name
+    { wch: 5 },   // Sex
+    ...subjects.flatMap(() => [{ wch: 7 }, { wch: 5 }]),  // mark + grade per subject
+    ...(hasTotal ? [{ wch: 7 }] : []),
+    ...(hasAvg   ? [{ wch: 7 }] : []),
+    { wch: 5 },   // Pos.
+    { wch: 6 },   // Agg.
+    { wch: 5 },   // Div.
+    { wch: 14 },  // Remarks
+  ];
+
+  // ── Merge title rows ───────────────────────────────────────
   const totalCols = colHeaders.length;
   ws["!merges"] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: totalCols - 1 } },
     { s: { r: 1, c: 0 }, e: { r: 1, c: totalCols - 1 } },
   ];
 
+  // ── Workbook ───────────────────────────────────────────────
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, `${className} ${testLabel} Results`);
 
@@ -567,7 +514,7 @@ export async function downloadExcelSubjectMarkSheet(students = [], className = "
     ? students.map((s) => [
         s.studentId ?? s.id ?? "",
         s.name ?? "",
-        s.marks?.[subject]?.[markKey] ?? "",  // FIX: pre-fill existing mark if available
+        s.marks?.[subject]?.[markKey] ?? "",
       ])
     : Array.from({ length: 40 }, () => ["", "", ""]);
 
