@@ -108,7 +108,63 @@ function prePrimaryAutoComment(mk) {
   return "IMPROVE";
 }
 
+function prePrimaryCTComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "";
+  if (m >= 95) return "FANTASTIC";
+  if (m >= 90) return "EXCELLENT";
+  if (m >= 80) return "WONDERFUL";
+  if (m >= 75) return "KEEP IT UP";
+  if (m >= 70) return "SHE/HE CAN MAKE IT";
+  if (m >= 60) return "GOOD TRIAL";
+  if (m >= 55) return "TRY TO IMPROVE";
+  if (m >= 50) return "PASS MARK";
+  return "PUT IN MORE EFFORT";
+}
+
+function prePrimaryHTComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "";
+  if (m >= 95) return "SUPER PERFORMANCE";
+  if (m >= 90) return "EXCELLENT";
+  if (m >= 80) return "KEEP IT UP";
+  if (m >= 75) return "GOOD";
+  if (m >= 70) return "WORK FOR DISTINCTION";
+  if (m >= 60) return "FAIR GOOD";
+  if (m >= 55) return "TRIED";
+  if (m >= 50) return "AIM HIGHER";
+  return "IMPROVE";
+}
+
+// FIX: Set of all auto-generated comment values for both primary and pre-primary.
+const AUTO_COMMENTS = new Set([
+  "EXCELLENT", "V. GOOD", "GOOD", "Q.GOOD", "F.GOOD",
+  "TRIED", "FAIRLY TRIED", "WORK HARDER", "IMPROVE",
+  "AVOID MISSING EXAMS", "GOOD TRIAL", "FAIR TRIAL",
+]);
+
+function resolveComment(storedComment, autoFn, mark) {
+  if (storedComment && !AUTO_COMMENTS.has(storedComment)) {
+    return storedComment;
+  }
+  return autoFn(mark);
+}
+
 function divisionAutoComment(division) {
+  const d = (division || "").toString().toUpperCase().replace(/^DIV\.?\s*/, "").trim();
+  return (
+    {
+      "1": "EXCELLENT PERFORMANCE",
+      "2": "GOOD EFFORT. YOU CAN IMPROVE TO DIVISION 1.",
+      "3": "FAIR PERFORMANCE. PUT IN MORE EFFORT TO IMPROVE",
+      "4": "MORE EFFORT IS STILL NEEDED IN ALL SUBJECTS",
+      U: "MUCH IMPROVEMENT IS NEEDED IN ALL SUBJECTS",
+      X: "AVOID MISSING EXAMS",
+    }[d] || ""
+  );
+}
+
+function htDivisionAutoComment(division) {
   const d = (division || "").toString().toUpperCase().replace(/^DIV\.?\s*/, "").trim();
   return (
     {
@@ -197,12 +253,10 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
           </div>
         </div>
 
-        {/* ── Subject marks table — single column per exam, subject header spans mark+grade ── */}
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
           <thead>
             <tr>
               <th style={TH("left", "22mm")}>SUBJECT</th>
-              {/* Each exam: subject name spans mark col + grade col, like PDF colspan=2 */}
               <th style={TH("center")} colSpan={2}>BOT</th>
               <th style={TH("center")} colSpan={2}>MT</th>
               <th style={TH("center")} colSpan={2}>EOT</th>
@@ -215,19 +269,15 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
             {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
-                {/* BOT: mark | agg */}
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.botMk)}</td>
                 <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{renderMaybe(r.botAgg)}</td>
-                {/* MT: mark | agg */}
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.mtMk)}</td>
                 <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{renderMaybe(r.mtAgg)}</td>
-                {/* EOT: mark | agg */}
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.eotMk)}</td>
                 <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{renderMaybe(r.eotAgg)}</td>
-                {/* FINAL: mark | agg */}
                 <td style={{ ...TD("center", false, true), borderRight: "none" }}>{r.finalMk ?? ""}</td>
                 <td style={{ ...TD("center", false, true), borderLeft: "1px solid #bbb" }}>{r.finalAgg ?? ""}</td>
-                <td style={TD("left")}>{r.comment || primaryAutoComment(r.finalMk ?? r.eotMk)}</td>
+                <td style={TD("left")}>{resolveComment(r.comment, primaryAutoComment, r.finalMk ?? r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
             ))}
@@ -292,7 +342,7 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
         <div style={{ border: B, padding: "2mm 3mm", marginBottom: "3mm", fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, marginBottom: "1mm" }}>Head Teacher's Comments</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || divisionAutoComment(s._calc?.division)}</div>
+            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || htDivisionAutoComment(s._calc?.division)}</div>
             <div style={{ textAlign: "center", marginLeft: "4mm", flexShrink: 0 }}>
               <div style={{ fontSize: "7.5pt", marginBottom: "1mm" }}>Signature</div>
               <div style={{ borderBottom: "1px solid #555", width: "30mm" }}></div>
@@ -322,8 +372,10 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
     () => subjects
       .map(subj => {
         const r = { subj, ...(marks[subj] || {}) };
-        const vals = [r.botMk, r.mtMk, r.eotMk].filter(v => v !== "" && v !== undefined && v !== null);
-        const finalMk = vals.length ? parseFloat((vals.reduce((a, v) => a + parseFloat(v), 0) / vals.length).toFixed(1)) : null;
+        const vals = [r.botMk, r.mtMk, r.eotMk]
+          .map(v => parseFloat(v))
+          .filter(v => !isNaN(v));
+        const finalMk = vals.length ? parseFloat((vals.reduce((a, v) => a + v, 0) / vals.length).toFixed(1)) : null;
         return { ...r, finalMk };
       })
       .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
@@ -369,7 +421,6 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
           </div>
         </div>
 
-        {/* ── Subject marks table — single column per exam, subject header spans mark+grade ── */}
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
           <thead>
             <tr>
@@ -386,19 +437,15 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
             {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
-                {/* BOT: mark | grade */}
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.botMk)}</td>
                 <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{prePrimaryGrade(r.botMk)}</td>
-                {/* MT: mark | grade */}
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.mtMk)}</td>
                 <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{prePrimaryGrade(r.mtMk)}</td>
-                {/* EOT: mark | grade */}
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.eotMk)}</td>
                 <td style={{ ...TD("center"), borderLeft: "1px solid #bbb" }}>{prePrimaryGrade(r.eotMk)}</td>
-                {/* FINAL: mark | grade */}
                 <td style={{ ...TD("center", false, true), borderRight: "none" }}>{r.finalMk ?? ""}</td>
                 <td style={{ ...TD("center", false, true), borderLeft: "1px solid #bbb" }}>{r.finalMk !== null ? prePrimaryGrade(r.finalMk) : ""}</td>
-                <td style={TD("left")}>{r.comment || prePrimaryAutoComment(r.finalMk ?? r.eotMk)}</td>
+                <td style={TD("left")}>{resolveComment(r.comment, prePrimaryAutoComment, r.finalMk ?? r.eotMk)}</td>
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
             ))}
@@ -425,7 +472,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
         <div style={{ border: B, padding: "2mm 3mm", marginBottom: "2mm", fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, marginBottom: "1mm" }}>Class Teacher's Comments</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.ctComment || divisionAutoComment(s._calc?.division)}</div>
+            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.ctComment || prePrimaryCTComment(s._calc?.average)}</div>
             <div style={{ textAlign: "center", marginLeft: "4mm", flexShrink: 0 }}>
               <div style={{ fontSize: "7.5pt", marginBottom: "1mm" }}>Signature</div>
               <div style={{ borderBottom: "1px solid #555", width: "30mm" }}></div>
@@ -435,7 +482,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
         <div style={{ border: B, padding: "2mm 3mm", marginBottom: "3mm", fontSize: "8.5pt" }}>
           <div style={{ fontWeight: 700, marginBottom: "1mm" }}>Head Teacher's Comments</div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
-            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || divisionAutoComment(s._calc?.division)}</div>
+            <div style={{ fontStyle: "italic", flex: 1, minHeight: "12mm" }}>{s.htComment || prePrimaryHTComment(s._calc?.average)}</div>
             <div style={{ textAlign: "center", marginLeft: "4mm", flexShrink: 0 }}>
               <div style={{ fontSize: "7.5pt", marginBottom: "1mm" }}>Signature</div>
               <div style={{ borderBottom: "1px solid #555", width: "30mm" }}></div>

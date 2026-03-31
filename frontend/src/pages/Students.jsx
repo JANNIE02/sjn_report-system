@@ -45,7 +45,34 @@ function prePrimaryAutoComment(mk) {
 const autoSubjectComment = (studentClass, mk) =>
   isPrePrimary(studentClass) ? prePrimaryAutoComment(mk) : primaryAutoComment(mk);
 
+const AUTO_COMMENTS = new Set([
+  "EXCELLENT", "V. GOOD", "GOOD", "Q.GOOD", "F.GOOD",
+  "TRIED", "FAIRLY TRIED", "WORK HARDER", "IMPROVE",
+  "AVOID MISSING EXAMS", "GOOD TRIAL", "FAIR TRIAL",
+]);
+
+function resolveComment(storedComment, autoFn, mark) {
+  if (storedComment && !AUTO_COMMENTS.has(storedComment)) {
+    return storedComment;
+  }
+  return autoFn(mark);
+}
+
 function divisionAutoComment(division) {
+  const d = (division || "").toString().toUpperCase().replace(/^DIV\.?\s*/, "").trim();
+  return (
+    {
+      "1": "EXCELLENT PERFORMANCE",
+      "2": "GOOD EFFORT. YOU CAN IMPROVE TO DIVISION 1.",
+      "3": "FAIR PERFORMANCE. PUT IN MORE EFFORT TO IMPROVE",
+      "4": "MORE EFFORT IS STILL NEEDED IN ALL SUBJECTS",
+      U: "MUCH IMPROVEMENT IS NEEDED IN ALL SUBJECTS",
+      X: "AVOID MISSING EXAMS",
+    }[d] || ""
+  );
+}
+
+function htDivisionAutoComment(division) {
   const d = (division || "").toString().toUpperCase().replace(/^DIV\.?\s*/, "").trim();
   return (
     {
@@ -57,6 +84,34 @@ function divisionAutoComment(division) {
       X: "AVOID MISSING EXAMS",
     }[d] || ""
   );
+}
+
+function prePrimaryCTComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "";
+  if (m >= 95) return "FANTASTIC";
+  if (m >= 90) return "EXCELLENT";
+  if (m >= 80) return "WONDERFUL";
+  if (m >= 75) return "KEEP IT UP";
+  if (m >= 70) return "SHE/HE CAN MAKE IT";
+  if (m >= 60) return "GOOD TRIAL";
+  if (m >= 55) return "TRY TO IMPROVE";
+  if (m >= 50) return "PASS MARK";
+  return "PUT IN MORE EFFORT";
+}
+
+function prePrimaryHTComment(mk) {
+  const m = parseFloat(mk);
+  if (isNaN(m)) return "";
+  if (m >= 95) return "SUPER PERFORMANCE";
+  if (m >= 90) return "EXCELLENT";
+  if (m >= 80) return "KEEP IT UP";
+  if (m >= 75) return "GOOD";
+  if (m >= 70) return "WORK FOR DISTINCTION";
+  if (m >= 60) return "FAIR GOOD";
+  if (m >= 55) return "TRIED";
+  if (m >= 50) return "AIM HIGHER";
+  return "IMPROVE";
 }
 
 // ── Compress image helper ──────────────────────────────────
@@ -190,29 +245,14 @@ function EditDetailsModal({ student, saving, onSave, onClose, onPhotoChange }) {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 20 }}>
-        {/* Full Name */}
         <div style={{ gridColumn: "1 / -1" }}>
           <label style={lbl}>Full Name *</label>
-          <input
-            value={form.name}
-            onChange={e => set("name", e.target.value)}
-            style={inp}
-            placeholder="e.g. Baingana Samuel"
-          />
+          <input value={form.name} onChange={e => set("name", e.target.value)} style={inp} placeholder="e.g. Baingana Samuel" />
         </div>
-
-        {/* Class */}
         <div>
           <label style={lbl}>Class *</label>
-          <input
-            value={form.class}
-            onChange={e => set("class", e.target.value)}
-            style={inp}
-            placeholder="e.g. P.5A"
-          />
+          <input value={form.class} onChange={e => set("class", e.target.value)} style={inp} placeholder="e.g. P.5A" />
         </div>
-
-        {/* Sex */}
         <div>
           <label style={lbl}>Sex</label>
           <select value={form.sex} onChange={e => set("sex", e.target.value)} style={inp}>
@@ -220,38 +260,17 @@ function EditDetailsModal({ student, saving, onSave, onClose, onPhotoChange }) {
             <option value="F">Female</option>
           </select>
         </div>
-
-        {/* House */}
         <div>
           <label style={lbl}>House</label>
-          <input
-            value={form.house}
-            onChange={e => set("house", e.target.value)}
-            style={inp}
-            placeholder="e.g. Nile"
-          />
+          <input value={form.house} onChange={e => set("house", e.target.value)} style={inp} placeholder="e.g. Nile" />
         </div>
-
-        {/* Student ID */}
         <div>
           <label style={lbl}>Student ID / SchPay Number</label>
-          <input
-            value={form.studentId}
-            onChange={e => set("studentId", e.target.value)}
-            style={inp}
-            placeholder="e.g. 1009022454"
-          />
+          <input value={form.studentId} onChange={e => set("studentId", e.target.value)} style={inp} placeholder="e.g. 1009022454" />
         </div>
-
-        {/* LIN */}
         <div style={{ gridColumn: "1 / -1" }}>
           <label style={lbl}>LIN</label>
-          <input
-            value={form.lin}
-            onChange={e => set("lin", e.target.value)}
-            style={inp}
-            placeholder="e.g. LIN-001"
-          />
+          <input value={form.lin} onChange={e => set("lin", e.target.value)} style={inp} placeholder="e.g. LIN-001" />
         </div>
       </div>
 
@@ -343,6 +362,16 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
     setPhotoSaving(false);
   };
 
+  // Helper: compute finalMk for a subject's marks object
+  const computeSubjectFinalMk = (m) => {
+    const vals = [m.botMk, m.mtMk, m.eotMk]
+      .map(v => parseFloat(v))
+      .filter(v => !isNaN(v));
+    return vals.length
+      ? parseFloat((vals.reduce((a, v) => a + v, 0) / vals.length).toFixed(1))
+      : null;
+  };
+
   return (
     <Overlay onClose={onClose}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
@@ -388,19 +417,26 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
               <thead>
                 <tr style={{ background: "#f0f4f8" }}>
-                  {["Subject","BOT","MT","EOT","Comment","Initials"].map(h => <th key={h} style={th}>{h}</th>)}
+                  {["Subject","BOT","MT","EOT","Final","Comment","Initials"].map(h => <th key={h} style={th}>{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {subjects.map((subj, i) => {
                   const m = marks[subj] || {};
+                  const finalMk = computeSubjectFinalMk(m);
+                  const comment = resolveComment(
+                    m.comment,
+                    (mk) => autoSubjectComment(localStudent.class, mk),
+                    finalMk ?? m.eotMk
+                  );
                   return (
                     <tr key={subj} style={{ background: i % 2 === 0 ? "#fff" : "#fafbfd" }}>
                       <td style={{ ...td, fontWeight: 700, color: "#1a3a5c" }}>{subj}</td>
                       <td style={{ ...td, textAlign: "center" }}>{m.botMk || "—"}</td>
                       <td style={{ ...td, textAlign: "center" }}>{m.mtMk  || "—"}</td>
                       <td style={{ ...td, textAlign: "center", fontWeight: 700, color: m.eotMk ? "#1a3a5c" : "#aab4c0" }}>{m.eotMk || "—"}</td>
-                      <td style={{ ...td, fontSize: 12, color: "#6b7e96" }}>{m.comment || autoSubjectComment(localStudent.class, m.eotMk)}</td>
+                      <td style={{ ...td, textAlign: "center", fontWeight: 700, color: finalMk !== null ? "#2563a8" : "#aab4c0" }}>{finalMk ?? "—"}</td>
+                      <td style={{ ...td, fontSize: 12, color: "#6b7e96" }}>{comment}</td>
                       <td style={{ ...td, textAlign: "center", fontSize: 12 }}>{m.initials || "—"}</td>
                     </tr>
                   );
@@ -410,9 +446,19 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
             {[
-              { label: "Class Teacher says", value: localStudent.ctComment || divisionAutoComment(localStudent._calc?.division) || "—" },
-              { label: "Head Teacher says",  value: localStudent.htComment || divisionAutoComment(localStudent._calc?.division) || "—" },
-              { label: "Conduct report",     value: localStudent.conduct?.punctuality || "—" },
+              {
+                label: "Class Teacher says",
+                value: localStudent.ctComment || (isPrePrimary(localStudent.class)
+                  ? prePrimaryCTComment(localStudent._calc?.average)
+                  : divisionAutoComment(localStudent._calc?.division)) || "—"
+              },
+              {
+                label: "Head Teacher says",
+                value: localStudent.htComment || (isPrePrimary(localStudent.class)
+                  ? prePrimaryHTComment(localStudent._calc?.average)
+                  : htDivisionAutoComment(localStudent._calc?.division)) || "—"
+              },
+              { label: "Conduct report", value: localStudent.conduct?.punctuality || "—" },
             ].map(({ label, value }) => (
               <div key={label} style={{ background: "#f8fafd", border: "1px solid #d1dbe8", borderRadius: 8, padding: "12px 14px" }}>
                 <div style={{ fontSize: 10, fontWeight: 700, color: "#6b7e96", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 5 }}>{label}</div>
@@ -541,7 +587,7 @@ export default function Students() {
   const [showForm,       setShowForm]       = useState(false);
   const [viewStudent,    setViewStudent]    = useState(null);
   const [editStudent,    setEditStudent]    = useState(null);
-  const [editingDetails, setEditingDetails] = useState(null); // ← new
+  const [editingDetails, setEditingDetails] = useState(null);
   const [settings,       setSettings]       = useState({});
   const [form,           setForm]           = useState({ name: "", class: "", sex: "M", house: "", studentId: "", lin: "" });
   const [photoPreview,   setPhotoPreview]   = useState(null);
@@ -559,14 +605,14 @@ export default function Students() {
     setTimeout(() => setToast(""), 3500);
   };
 
-const load = () =>
-  getStudents({ search, class: cls }).then(d => {
-    const sorted = [...d].sort((a, b) =>
-      (a.name || "").localeCompare(b.name || "")
-    );
-    setStudents(sorted);
-    setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
-  });
+  const load = () =>
+    getStudents({ search, class: cls }).then(d => {
+      const sorted = [...d].sort((a, b) =>
+        (a.name || "").localeCompare(b.name || "")
+      );
+      setStudents(sorted);
+      setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
+    });
 
   useEffect(() => { load(); }, [search, cls]);
 
@@ -599,7 +645,6 @@ const load = () =>
     setEditStudent(prev => ({ ...prev, photoBase64: base64orNull || null, photoUrl: base64orNull || undefined }));
   };
 
-  // ── Save edited details (name, class, sex, house, studentId, lin) ──
   const saveDetails = async (formData) => {
     setSaving(true);
     await updateStudent(editingDetails.id, {
@@ -702,7 +747,6 @@ const load = () =>
   return (
     <div style={{ padding: 28, paddingBottom: selected.size > 0 ? 100 : 28 }}>
 
-      {/* Toast */}
       {toast && (
         <div style={{ position: "fixed", top: 20, right: 24, background: toast.type === "success" ? "#166534" : "#1a3a5c", color: "#fff", padding: "12px 20px", borderRadius: 10, fontSize: 13, fontWeight: 600, zIndex: 9999, boxShadow: "0 4px 20px rgba(0,0,0,0.2)", animation: "fadeIn 0.2s ease" }}>
           <style>{`@keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }`}</style>
@@ -719,37 +763,31 @@ const load = () =>
         <BulkBar count={selected.size} onDelete={() => setConfirmDelete(true)} onClear={() => setSelected(new Set())} deleting={bulkDeleting} />
       )}
 
-      {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-  <div>
-    <h1 style={{ fontSize: 20, fontWeight: 800, color: "#1a3a5c", marginBottom: 2 }}>Students</h1>
-    <p style={{ fontSize: 13, color: "#6b7e96", margin: 0 }}>{students.length} student{students.length !== 1 ? "s" : ""} {cls ? `in ${cls}` : "total"}</p>
-  </div>
-  <div style={{ display: "flex", gap: 8 }}>
-    <button
-      onClick={() => setBulkMarks(true)}
-      style={{ ...btnPrimary, background: "#1a3a5c", display: "flex", alignItems: "center", gap: 6 }}
-    >
-      <span style={{ fontSize: 16, lineHeight: 1 }}>📝</span> Bulk Mark Entry
-    </button>
-    <button onClick={() => setShowForm(v => !v)} style={{ ...btnPrimary, display: "flex", alignItems: "center", gap: 6 }}>
-      <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Student
-    </button>
-  </div>
-</div>
+        <div>
+          <h1 style={{ fontSize: 20, fontWeight: 800, color: "#1a3a5c", marginBottom: 2 }}>Students</h1>
+          <p style={{ fontSize: 13, color: "#6b7e96", margin: 0 }}>{students.length} student{students.length !== 1 ? "s" : ""} {cls ? `in ${cls}` : "total"}</p>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button onClick={() => setBulkMarks(true)} style={{ ...btnPrimary, background: "#1a3a5c", display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ fontSize: 16, lineHeight: 1 }}>📝</span> Bulk Mark Entry
+          </button>
+          <button onClick={() => setShowForm(v => !v)} style={{ ...btnPrimary, display: "flex", alignItems: "center", gap: 6 }}>
+            <span style={{ fontSize: 18, lineHeight: 1 }}>+</span> Add Student
+          </button>
+        </div>
+      </div>
 
-      {/* Bulk Marks Modal */}
       {bulkMarks && (
-  <BulkMarksModal
-    classes={classes}
-    settings={settings}
-    students={students}
-    onClose={() => setBulkMarks(false)}
-    onSaved={() => { load(); }}
-  />
-)}
+        <BulkMarksModal
+          classes={classes}
+          settings={settings}
+          students={students}
+          onClose={() => setBulkMarks(false)}
+          onSaved={() => { load(); }}
+        />
+      )}
 
-      {/* Add student form */}
       {showForm && (
         <div style={{ background: "#fff", border: "2px solid #2563a8", borderRadius: 12, padding: 24, marginBottom: 20, boxShadow: "0 4px 24px rgba(37,99,168,0.12)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18 }}>
@@ -786,7 +824,6 @@ const load = () =>
         </div>
       )}
 
-      {/* View modal */}
       {viewStudent && (
         <ViewModal student={viewStudent} onClose={() => setViewStudent(null)}
           onEdit={() => openEdit(viewStudent)}
@@ -794,7 +831,6 @@ const load = () =>
           onPhotoSave={savePhoto} />
       )}
 
-      {/* Edit marks modal */}
       {editStudent && (
         <EditModal student={editStudent} subjects={getStudentSubjects(editStudent)} saving={saving}
           onSave={saveMarks} onClose={() => setEditStudent(null)}
@@ -802,7 +838,6 @@ const load = () =>
           onPhotoChange={setEditPhoto} />
       )}
 
-      {/* ── Edit Details modal ── */}
       {editingDetails && (
         <EditDetailsModal
           student={editingDetails}
@@ -813,7 +848,6 @@ const load = () =>
         />
       )}
 
-      {/* Filters */}
       <div style={{ display: "flex", gap: 10, marginBottom: 16, flexWrap: "wrap", alignItems: "center" }}>
         <div style={{ position: "relative", flex: 1, minWidth: 200 }}>
           <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 14, color: "#aab4c0", pointerEvents: "none" }}>🔍</span>
@@ -852,7 +886,6 @@ const load = () =>
         </div>
       )}
 
-      {/* Table */}
       <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #d1dbe8", boxShadow: "0 2px 16px rgba(26,58,92,0.08)", overflow: "hidden" }}>
         <div style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
@@ -900,21 +933,21 @@ const load = () =>
                     </td>
                     <td style={{ ...td, textAlign: "center", fontWeight: 700, color: "#1a3a5c" }}>{s._calc?.average ?? "—"}</td>
                     <td style={{ ...td, textAlign: "center" }}>
-  <details style={{ position: "relative", display: "inline-block" }}>
-    <summary style={{ listStyle: "none", cursor: "pointer", outline: "none" }}>
-      <DivBadge div={s._calc?.division} />
-    </summary>
-    <div style={{ position: "absolute", zIndex: 50, right: 0, top: "110%", background: "#fff", border: "1px solid #d1dbe8", borderRadius: 10, boxShadow: "0 6px 24px rgba(26,58,92,0.14)", padding: "10px 14px", minWidth: 130, textAlign: "left" }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: "#aab4c0", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 8 }}>Divisions</div>
-      {[["BOT", s._calc?.botDivision], ["MT", s._calc?.mtDivision], ["EOT", s._calc?.division]].map(([label, div]) => (
-        <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 12 }}>
-          <span style={{ fontSize: 11, color: "#6b7e96", fontWeight: 600 }}>{label}</span>
-          <DivBadge div={div} />
-        </div>
-      ))}
-    </div>
-  </details>
-</td>
+                      <details style={{ position: "relative", display: "inline-block" }}>
+                        <summary style={{ listStyle: "none", cursor: "pointer", outline: "none" }}>
+                          <DivBadge div={s._calc?.division} />
+                        </summary>
+                        <div style={{ position: "absolute", zIndex: 50, right: 0, top: "110%", background: "#fff", border: "1px solid #d1dbe8", borderRadius: 10, boxShadow: "0 6px 24px rgba(26,58,92,0.14)", padding: "10px 14px", minWidth: 130, textAlign: "left" }}>
+                          <div style={{ fontSize: 10, fontWeight: 700, color: "#aab4c0", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: 8 }}>Divisions</div>
+                          {[["BOT", s._calc?.botDivision], ["MT", s._calc?.mtDivision], ["EOT", s._calc?.division]].map(([label, div]) => (
+                            <div key={label} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 12 }}>
+                              <span style={{ fontSize: 11, color: "#6b7e96", fontWeight: 600 }}>{label}</span>
+                              <DivBadge div={div} />
+                            </div>
+                          ))}
+                        </div>
+                      </details>
+                    </td>
                     <td style={{ ...td, textAlign: "center", color: "#6b7e96" }}>{s._calc?.position ? `${s._calc.position} / ${s._calc.outOf}` : "—"}</td>
                     <td style={{ ...td, minWidth: 210 }} onClick={e => e.stopPropagation()}>
                       <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
