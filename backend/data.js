@@ -63,7 +63,7 @@ function getAgg(grade) {
 
 function calcStudent(s) {
   let botAggTotal = 0, mtAggTotal = 0, eotAggTotal = 0;
-  let totalMk = 0, botCount = 0, mtCount = 0, eotCount = 0;
+  let botCount = 0, mtCount = 0, eotCount = 0;
   const marks = { ...s.marks };
   const calcSubjects = [...new Set([...SUBJECTS, ...Object.keys(marks || {})])];
 
@@ -98,13 +98,54 @@ function calcStudent(s) {
       marks[subj].eotGrade = getGrade(eot);
       marks[subj].eotAgg   = getAgg(marks[subj].eotGrade);
       eotAggTotal += marks[subj].eotAgg;
-      totalMk += eot;
       eotCount++;
     }
   });
 
-  const avg = eotCount ? (totalMk / eotCount).toFixed(1) : 0;
+  // ── Compute overall average (across all terms and subjects) ──
+  const allMarks = [];
+  calcSubjects.forEach(subj => {
+    const m = marks[subj] || {};
+    if (Number.isFinite(parseFloat(m.botMk))) allMarks.push(parseFloat(m.botMk));
+    if (Number.isFinite(parseFloat(m.mtMk)))  allMarks.push(parseFloat(m.mtMk));
+    if (Number.isFinite(parseFloat(m.eotMk))) allMarks.push(parseFloat(m.eotMk));
+  });
+  const avg = allMarks.length
+    ? (allMarks.reduce((a, b) => a + b, 0) / allMarks.length).toFixed(1)
+    : 0;
 
+  // ── FIXED: Final aggregate = sum of per-subject final agg points ──
+  // For each subject, average BOT + MT + EOT marks → grade → agg point, then sum all subjects.
+  let finalAggTotal = 0;
+  let finalCount = 0;
+  let hasFinalF9 = false;
+
+  calcSubjects.forEach(subj => {
+    const m = marks[subj] || {};
+    const isNonGraded = NON_GRADED_SUBJECTS.has(normalizeSubject(subj));
+    if (isNonGraded) return;
+
+    const vals = [m.botMk, m.mtMk, m.eotMk]
+      .map(v => parseFloat(v))
+      .filter(v => Number.isFinite(v));
+
+    if (!vals.length) return;
+
+    const subjAvg   = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const subjGrade = getGrade(subjAvg);
+    const subjAgg   = getAgg(subjGrade);
+
+    // Store final grade/agg on the mark object for the report card to read
+    marks[subj].finalMk    = parseFloat(subjAvg.toFixed(1));
+    marks[subj].finalGrade = subjGrade;
+    marks[subj].finalAgg   = subjAgg;
+
+    if (subjAgg === 9) hasFinalF9 = true;
+    finalAggTotal += subjAgg;
+    finalCount++;
+  });
+
+  // ── Division from aggregate total (same thresholds for all terms) ──
   const calcDivision = (aggTotal, count, marksObj, termAggKey) => {
     if (count === 0) return "X";
     const hasF9 = Object.values(marksObj).some(m => m[termAggKey] === 9);
@@ -119,6 +160,16 @@ function calcStudent(s) {
     return division;
   };
 
+  let finalDivision =
+    finalAggTotal <= 12 ? "1" :
+    finalAggTotal <= 24 ? "2" :
+    finalAggTotal <= 28 ? "3" :
+    finalAggTotal <= 32 ? "4" :
+    finalAggTotal <= 36 ? "U" : "X";
+  if (finalCount === 0) finalDivision = "X";
+  if (hasFinalF9 && finalDivision === "1") finalDivision = "2";
+  else if (hasFinalF9 && finalDivision === "2") finalDivision = "3";
+
   const botDivision = calcDivision(botAggTotal, botCount, marks, "botAgg");
   const mtDivision  = calcDivision(mtAggTotal,  mtCount,  marks, "mtAgg");
   const eotDivision = calcDivision(eotAggTotal, eotCount, marks, "eotAgg");
@@ -128,8 +179,11 @@ function calcStudent(s) {
     _calc: {
       botAggTotal,  botDivision,
       mtAggTotal,   mtDivision,
-      totalAgg: eotAggTotal, division: eotDivision,
-      average: avg, subjectCount: eotCount,
+      eotAggTotal,  eotDivision,
+      finalAggTotal,
+      division: finalDivision,
+      average: avg,
+      subjectCount: eotCount,
     }
   };
 }
@@ -151,14 +205,14 @@ let students = NAMES.map((name, i) => calcStudent({
   }
 }));
 
-// Assign class positions
+// Assign class positions based on finalAggTotal (lower = better)
 const byClass = {};
 students.forEach(s => {
   if (!byClass[s.class]) byClass[s.class] = [];
   byClass[s.class].push(s);
 });
 Object.values(byClass).forEach(cls => {
-  cls.sort((a, b) => a._calc.totalAgg - b._calc.totalAgg);
+  cls.sort((a, b) => a._calc.finalAggTotal - b._calc.finalAggTotal);
   cls.forEach((s, i) => { s._calc.position = i + 1; s._calc.outOf = cls.length; });
 });
 
