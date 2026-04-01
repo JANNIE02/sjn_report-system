@@ -183,27 +183,34 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
   const marks       = s.marks || {};
   const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
 
-  const rows = useMemo(
-    () => subjects
-      .map(subj => {
-        const r = { subj, ...(marks[subj] || {}) };
-        let finalMk  = r.finalMk  ?? null;
-        let finalAgg = r.finalAgg ?? null;
-        if (finalMk === null) {
-          const vals = [r.botMk, r.mtMk, r.eotMk]
-            .map(v => parseFloat(v))
-            .filter(v => Number.isFinite(v));
-          if (vals.length) {
-            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-            finalMk  = parseFloat(avg.toFixed(1));
-            finalAgg = getAgg(getGrade(finalMk));
-          }
-        }
-        return { ...r, finalMk, finalAgg };
-      })
-      .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
-    [subjects, marks]
-  );
+const rows = useMemo(
+  () => subjects
+    .map(subj => {
+      const r = { subj, ...(marks[subj] || {}) };
+      const isLiteracyII = /^(LITERACY\s*(II|2))$/i.test((subj || "").toString().trim());
+
+let finalMk  = r.finalMk ?? null;
+let finalAgg = isLiteracyII ? null : (r.finalAgg ?? null);
+
+if (finalMk === null) {
+  const vals = [r.botMk, r.mtMk, r.eotMk]
+    .map(v => parseFloat(v))
+    .filter(v => Number.isFinite(v));
+
+  if (vals.length) {
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    finalMk = parseFloat(avg.toFixed(1));
+    finalAgg = isLiteracyII ? null : getAgg(getGrade(finalMk));
+  }
+}
+
+
+      return { ...r, finalMk, finalAgg };
+    })
+    .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
+  [subjects, marks]
+);
+
 
   const sumMk = (key) => rows.reduce((a, r) => a + (parseFloat(r[key]) || 0), 0);
   const n     = rows.length || 1;
