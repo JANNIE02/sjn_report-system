@@ -233,9 +233,9 @@ if (finalMk === null) {
       <Watermark />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
         <div style={{ textAlign: "center", marginBottom: "3mm" }}>
-          <div style={{ fontSize: "22pt", fontWeight: 900 }}>STANDARD JUNIOR NTUNGAMO</div>
-          <div style={{ fontSize: "8pt" }}>RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
-          <div style={{ fontSize: "8pt" }}>TEL:0772670106/0753711301</div>
+        <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
+<div style={{ fontSize: "8pt" }}>{settings.address}</div>
+<div style={{ fontSize: "8pt" }}>{settings.tel}</div>
           <div style={{ fontSize: "9.5pt", fontWeight: 700, marginTop: "2mm", textDecoration: "underline" }}>
             PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
           </div>
@@ -403,9 +403,9 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
       <Watermark />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
         <div style={{ textAlign: "center", marginBottom: "3mm" }}>
-          <div style={{ fontSize: "22pt", fontWeight: 900 }}>STANDARD JUNIOR NTUNGAMO</div>
-          <div style={{ fontSize: "8pt" }}>RUKUNGIRI ROAD, P.O BOX 146, NTUNGAMO</div>
-          <div style={{ fontSize: "8pt" }}>TEL:0772670106/0753711301</div>
+          <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
+          <div style={{ fontSize: "8pt" }}>{settings.address}</div>
+          <div style={{ fontSize: "8pt" }}>{settings.tel}</div>
           <div style={{ fontSize: "9.5pt", fontWeight: 700, marginTop: "2mm", textDecoration: "underline" }}>
             PRE-PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
           </div>
@@ -675,13 +675,20 @@ export default function Reports() {
   const [studentSearch,  setStudentSearch]  = useState("");
   const fileRef = useRef();
 
-  useEffect(() => {
-    getStudents().then(d => {
-      setStudents(d);
-      setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
-    });
+// Fetch students once on mount
+useEffect(() => {
+  getStudents().then(d => {
+    setStudents(d);
+    setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
+  });
+}, []);
+
+// Re-fetch settings whenever the print tab is active
+useEffect(() => {
+  if (activeTab === "print") {
     getSettings().then(setSettings);
-  }, []);
+  }
+}, [activeTab]);
 
   const filteredStudents = useMemo(
     () => cls ? students.filter(s => s.class === cls) : students,
