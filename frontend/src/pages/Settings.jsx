@@ -8,9 +8,9 @@ const CLASS_SUBJECT_PRESETS = {
     subjects: ["Numbers", "English", "Social Development", "Health Habits", "Reading", "Art", "Writing"],
   },
   "lower_primary": {
-    label: "Lower Primary (P.1 – P.3)",
-    subjects: ["English", "Maths", "R.E", "Literacy", "Literacy II"],
-  },
+  label: "Lower Primary (P.1 – P.3)",
+  subjects: ["English", "Maths", "R.E", "Literacy I", "Literacy II"],  // ← change this
+},
   "upper_primary": {
     label: "Upper Primary (P.4 – P.7)",
     subjects: ["SST", "Maths", "English", "Science"],

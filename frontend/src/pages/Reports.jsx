@@ -179,7 +179,8 @@ function htDivisionAutoComment(division) {
 
 // ── PRIMARY REPORT CARD ────────────────────────────────────
 const ReportCard = memo(function ReportCard({ s, settings }) {
-  const subjects    = getSubjectsForClass(s?.class || "", settings) || [];
+const subjects = getSubjectsForClass(s?.class || "", settings) || [];
+//console.log("CLASS:", s.class, "SUBJECTS:", subjects, "SETTINGS:", settings.classSubjects);
   const marks       = s.marks || {};
   const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
 
@@ -721,7 +722,7 @@ export default function Reports() {
     const q = studentSearch.toLowerCase();
     return students.filter(s => (s.name || "").toLowerCase().includes(q));
   }, [studentSearch, students]);
-
+ 
   const PAGE_SIZE    = 10;
   const totalPages   = Math.ceil(preview.length / PAGE_SIZE);
   const visibleCards = useMemo(

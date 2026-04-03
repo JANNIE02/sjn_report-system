@@ -24,7 +24,7 @@ export function getSubjectsForClass(className = "", settings = {}) {
   if (/^P[.\s]?[123][A-Z]?$/.test(cls) || /^P(RIMARY)?[.\s]?[123][A-Z]?$/.test(cls)) {
     return (
       settings.classSubjects?.lowerPrimary || [
-        "English", "Maths", "R.E", "Literacy", "Literacy II",
+        "English", "Maths", "R.E", "Literacy I", "Literacy II",
       ]
     );
   }
@@ -45,7 +45,7 @@ function abbrev(subj) {
   const map = {
     Mathematics:"MTC", Maths:"MTC", "Social Studies":"SST", SST:"SST",
     Science:"SCI", English:"ENG", "Religious Education":"R.E", "R.E":"R.E",
-    Literacy:"LIT", "Literacy II":"LIT II", Numbers:"NUM",
+    "Literacy I":"LIT I", "Literacy II":"LIT II", Numbers:"NUM",
     "Social Development":"SOC DEV", "Health Habits":"HEALTH",
     Reading:"READ", Art:"ART", Writing:"WRITE",
   };
