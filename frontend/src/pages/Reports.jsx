@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { getStudents, getSettings } from "../api";
 import * as XLSX from "xlsx";
 import { LOGO_B64 } from "../logo";
-import { getSubjectsForClass } from "./downloadClassList";
+import { getSubjectsForClass } from "./Settings";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
