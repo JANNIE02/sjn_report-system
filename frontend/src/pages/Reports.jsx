@@ -183,34 +183,32 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
   const marks       = s.marks || {};
   const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
 
-const rows = useMemo(
-  () => subjects
-    .map(subj => {
-      const r = { subj, ...(marks[subj] || {}) };
-      const isLiteracyII = /^(LITERACY\s*(II|2))$/i.test((subj || "").toString().trim());
+  const rows = useMemo(
+    () => subjects
+      .map(subj => {
+        const r = { subj, ...(marks[subj] || {}) };
+        const isLiteracyII = /^(LITERACY\s*(II|2))$/i.test((subj || "").toString().trim());
 
-let finalMk  = r.finalMk ?? null;
-let finalAgg = isLiteracyII ? null : (r.finalAgg ?? null);
+        let finalMk  = r.finalMk ?? null;
+        let finalAgg = isLiteracyII ? null : (r.finalAgg ?? null);
 
-if (finalMk === null) {
-  const vals = [r.botMk, r.mtMk, r.eotMk]
-    .map(v => parseFloat(v))
-    .filter(v => Number.isFinite(v));
+        if (finalMk === null) {
+          const vals = [r.botMk, r.mtMk, r.eotMk]
+            .map(v => parseFloat(v))
+            .filter(v => Number.isFinite(v));
 
-  if (vals.length) {
-    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-    finalMk = parseFloat(avg.toFixed(1));
-    finalAgg = isLiteracyII ? null : getAgg(getGrade(finalMk));
-  }
-}
+          if (vals.length) {
+            const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+            finalMk = parseFloat(avg.toFixed(1));
+            finalAgg = isLiteracyII ? null : getAgg(getGrade(finalMk));
+          }
+        }
 
-
-      return { ...r, finalMk, finalAgg };
-    })
-    .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
-  [subjects, marks]
-);
-
+        return { ...r, finalMk, finalAgg };
+      })
+      .filter(r => [r.botMk, r.mtMk, r.eotMk].some(v => v !== undefined && v !== null && v !== "")),
+    [subjects, marks]
+  );
 
   const sumMk = (key) => rows.reduce((a, r) => a + (parseFloat(r[key]) || 0), 0);
   const n     = rows.length || 1;
@@ -232,40 +230,49 @@ if (finalMk === null) {
     <div style={{ width: "100%", minHeight: "277mm", background: "#fff", fontFamily: "Arial, sans-serif", padding: "8mm 10mm", boxSizing: "border-box", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
       <Watermark />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <div style={{ textAlign: "center", marginBottom: "3mm" }}>
-        <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
-<div style={{ fontSize: "8pt" }}>{settings.address}</div>
-<div style={{ fontSize: "8pt" }}>{settings.tel}</div>
-          <div style={{ fontSize: "9.5pt", fontWeight: 700, marginTop: "2mm", textDecoration: "underline" }}>
-            PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
+
+        {/* ── Header with badge ── */}
+        <div style={{ display: "flex", alignItems: "center", marginBottom: "3mm" }}>
+          <img
+            src={LOGO_B64}
+            alt="School Badge"
+            style={{ width: "18mm", height: "18mm", objectFit: "contain", flexShrink: 0, marginRight: "3mm" }}
+          />
+          <div style={{ flex: 1, textAlign: "center" }}>
+            <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
+            <div style={{ fontSize: "8pt" }}>{settings.address}</div>
+            <div style={{ fontSize: "8pt" }}>{settings.tel}</div>
+            <div style={{ fontSize: "9.5pt", fontWeight: 700, marginTop: "2mm", textDecoration: "underline" }}>
+              PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
+            </div>
           </div>
         </div>
 
-<div style={{ display: "flex", gap: "4mm", marginBottom: "3mm", alignItems: "flex-start" }}>
-  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
-    {s.photoUrl
-      ? <img src={s.photoUrl} alt={s.name} style={{ width: "20mm", height: "24mm", objectFit: "cover", border: B }} />
-      : <div style={{ width: "20mm", height: "24mm", border: B }}></div>}
-  </div>
+        {/* ── Student info row ── */}
+        <div style={{ display: "flex", gap: "4mm", marginBottom: "3mm", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
+            {s.photoUrl
+              ? <img src={s.photoUrl} alt={s.name} style={{ width: "20mm", height: "24mm", objectFit: "cover", border: B }} />
+              : <div style={{ width: "20mm", height: "24mm", border: B }}></div>}
+          </div>
 
-  <div style={{ flex: 1, fontSize: "8.5pt" }}>
-    <div style={{ fontSize: "11pt", fontWeight: 900, marginBottom: "2mm" }}>{s.name}</div>
-    <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Class </span><span>{s.class || ""}</span></div>
-    <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Sex </span><span>{s.sex || ""}</span></div>
-    <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>LIN </span><span>{s.conduct?.lin || ""}</span></div>
-    <div><span style={{ fontWeight: 700 }}>House </span><span>{s.house || ""}</span></div>
-    <div style={{ marginTop: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span>{s.studentId || ""}</span></div>
-  </div>
+          <div style={{ flex: 1, fontSize: "8.5pt" }}>
+            <div style={{ fontSize: "11pt", fontWeight: 900, marginBottom: "2mm" }}>{s.name}</div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Class </span><span>{s.class || ""}</span></div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Sex </span><span>{s.sex || ""}</span></div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>LIN </span><span>{s.conduct?.lin || ""}</span></div>
+            <div><span style={{ fontWeight: 700 }}>House </span><span>{s.house || ""}</span></div>
+            <div style={{ marginTop: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span>{s.studentId || ""}</span></div>
+          </div>
 
-  <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
-    <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "transparent" }}>POSITIONING</div>
-    <div style={{ display: "flex", borderBottom: B }}>
-      <div style={{ flex: 1, borderRight: B, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "7.5pt" }}>POSITION (CLASS)</div>
-      <div style={{ flex: 1, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "8pt", textAlign: "center" }}>{s._calc?.position || ""} out of {s._calc?.outOf || ""}</div>
-    </div>
-  </div>
-</div>
-
+          <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
+            <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "transparent" }}>POSITIONING</div>
+            <div style={{ display: "flex", borderBottom: B }}>
+              <div style={{ flex: 1, borderRight: B, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "7.5pt" }}>POSITION (CLASS)</div>
+              <div style={{ flex: 1, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "8pt", textAlign: "center" }}>{s._calc?.position || ""} out of {s._calc?.outOf || ""}</div>
+            </div>
+          </div>
+        </div>
 
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
           <thead>
@@ -402,40 +409,49 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
     <div style={{ width: "100%", minHeight: "277mm", background: "#fff", fontFamily: "Arial, sans-serif", padding: "8mm 10mm", boxSizing: "border-box", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
       <Watermark />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-        <div style={{ textAlign: "center", marginBottom: "3mm" }}>
-          <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
-          <div style={{ fontSize: "8pt" }}>{settings.address}</div>
-          <div style={{ fontSize: "8pt" }}>{settings.tel}</div>
-          <div style={{ fontSize: "9.5pt", fontWeight: 700, marginTop: "2mm", textDecoration: "underline" }}>
-            PRE-PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
+
+        {/* ── Header with badge ── */}
+        <div style={{ display: "flex", alignItems: "center", marginBottom: "3mm" }}>
+          <img
+            src={LOGO_B64}
+            alt="School Badge"
+            style={{ width: "18mm", height: "18mm", objectFit: "contain", flexShrink: 0, marginRight: "3mm" }}
+          />
+          <div style={{ flex: 1, textAlign: "center" }}>
+            <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
+            <div style={{ fontSize: "8pt" }}>{settings.address}</div>
+            <div style={{ fontSize: "8pt" }}>{settings.tel}</div>
+            <div style={{ fontSize: "9.5pt", fontWeight: 700, marginTop: "2mm", textDecoration: "underline" }}>
+              PRE-PRIMARY LEVEL END OF TERM REPORT {settings.year} {termLabel}
+            </div>
           </div>
         </div>
 
-  <div style={{ display: "flex", gap: "4mm", marginBottom: "3mm", alignItems: "flex-start" }}>
-  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
-    {s.photoUrl
-      ? <img src={s.photoUrl} alt={s.name} style={{ width: "20mm", height: "24mm", objectFit: "cover", border: B }} />
-      : <div style={{ width: "20mm", height: "24mm", border: B }}></div>}
-  </div>
+        {/* ── Student info row ── */}
+        <div style={{ display: "flex", gap: "4mm", marginBottom: "3mm", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
+            {s.photoUrl
+              ? <img src={s.photoUrl} alt={s.name} style={{ width: "20mm", height: "24mm", objectFit: "cover", border: B }} />
+              : <div style={{ width: "20mm", height: "24mm", border: B }}></div>}
+          </div>
 
-  <div style={{ flex: 1, fontSize: "8.5pt" }}>
-    <div style={{ fontSize: "11pt", fontWeight: 900, marginBottom: "2mm" }}>{s.name}</div>
-    <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Class </span><span>{s.class || ""}</span></div>
-    <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Gender </span><span>{s.sex || ""}</span></div>
-    <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>LIN </span><span>{s.conduct?.lin || ""}</span></div>
-    <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span>{s.studentId || ""}</span></div>
-    <div><span style={{ fontWeight: 700 }}>House </span><span>{s.house || ""}</span></div>
-  </div>
+          <div style={{ flex: 1, fontSize: "8.5pt" }}>
+            <div style={{ fontSize: "11pt", fontWeight: 900, marginBottom: "2mm" }}>{s.name}</div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Class </span><span>{s.class || ""}</span></div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Gender </span><span>{s.sex || ""}</span></div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>LIN </span><span>{s.conduct?.lin || ""}</span></div>
+            <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span>{s.studentId || ""}</span></div>
+            <div><span style={{ fontWeight: 700 }}>House </span><span>{s.house || ""}</span></div>
+          </div>
 
-  <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
-    <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "transparent" }}>POSITIONING</div>
-    <div style={{ display: "flex", borderBottom: B }}>
-      <div style={{ flex: 1, borderRight: B, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "7.5pt" }}>POSITION (CLASS)</div>
-      <div style={{ flex: 1, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "8pt", textAlign: "center" }}>{s._calc?.position || ""} out of {s._calc?.outOf || ""}</div>
-    </div>
-  </div>
-</div>
-      
+          <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
+            <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "transparent" }}>POSITIONING</div>
+            <div style={{ display: "flex", borderBottom: B }}>
+              <div style={{ flex: 1, borderRight: B, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "7.5pt" }}>POSITION (CLASS)</div>
+              <div style={{ flex: 1, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "8pt", textAlign: "center" }}>{s._calc?.position || ""} out of {s._calc?.outOf || ""}</div>
+            </div>
+          </div>
+        </div>
 
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
           <thead>
@@ -675,20 +691,25 @@ export default function Reports() {
   const [studentSearch,  setStudentSearch]  = useState("");
   const fileRef = useRef();
 
-// Fetch students once on mount
-useEffect(() => {
-  getStudents().then(d => {
-    setStudents(d);
-    setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
-  });
-}, []);
+  // Fetch students once on mount
+  useEffect(() => {
+    getStudents().then(d => {
+      setStudents(d);
+      setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
+    });
+  }, []);
 
-// Re-fetch settings whenever the print tab is active
-useEffect(() => {
-  if (activeTab === "print") {
+  // Fetch settings on mount
+  useEffect(() => {
     getSettings().then(setSettings);
-  }
-}, [activeTab]);
+  }, []);
+
+  // Re-fetch settings whenever the print tab is active
+  useEffect(() => {
+    if (activeTab === "print") {
+      getSettings().then(setSettings);
+    }
+  }, [activeTab]);
 
   const filteredStudents = useMemo(
     () => cls ? students.filter(s => s.class === cls) : students,

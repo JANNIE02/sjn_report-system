@@ -48,9 +48,6 @@ export function getSubjectsForClass(cls, settings) {
 function SubjectGroup({ groupKey, preset, subjects, onChange }) {
   const [text, setText] = useState((subjects || preset.subjects).join("\n"));
 
-  useEffect(() => {
-    setText((subjects || preset.subjects).join("\n"));
-  }, [subjects]);
 
   const handleChange = (val) => {
     setText(val);
