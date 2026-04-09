@@ -212,7 +212,12 @@ students.forEach(s => {
   byClass[s.class].push(s);
 });
 Object.values(byClass).forEach(cls => {
-  cls.sort((a, b) => a._calc.finalAggTotal - b._calc.finalAggTotal);
+  cls.sort((a, b) => {
+  const aggDiff = a._calc.finalAggTotal - b._calc.finalAggTotal;
+  if (aggDiff !== 0) return aggDiff;
+  // Tiebreak: higher average comes first (lower position number)
+  return parseFloat(b._calc.average) - parseFloat(a._calc.average);
+});
   cls.forEach((s, i) => { s._calc.position = i + 1; s._calc.outOf = cls.length; });
 });
 

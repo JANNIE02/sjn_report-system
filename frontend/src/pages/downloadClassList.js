@@ -165,7 +165,11 @@ function buildSortedRows(students, subjects, markKey, aggKey, isEOT) {
     return { s, sortAgg, totalAggDisplay, avgDisplay, divisionDisplay, totalMkDisplay };
   });
 
-  computed.sort((a, b) => (Number(a.sortAgg) || 0) - (Number(b.sortAgg) || 0));
+ computed.sort((a, b) => {
+  const aggDiff = (Number(a.sortAgg) || 0) - (Number(b.sortAgg) || 0);
+  if (aggDiff !== 0) return aggDiff;
+  return parseFloat(b.avgDisplay) - parseFloat(a.avgDisplay);
+});
 
   return computed.map((x, i) => ({
     ...x.s,
