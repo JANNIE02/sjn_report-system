@@ -590,6 +590,8 @@ const MarksImport = memo(function MarksImport() {
           botMk: s.marks?.[subj]?.botMk ?? "",
           mtMk:  s.marks?.[subj]?.mtMk  ?? "",
           eotMk: s.marks?.[subj]?.eotMk ?? "",
+          initials: s.marks?.[subj]?.initials ?? "",
+         comment:  s.marks?.[subj]?.comment  ?? "",
         };
       });
     });
@@ -693,12 +695,22 @@ export default function Reports() {
   const fileRef = useRef();
 
   // Fetch students once on mount
-  useEffect(() => {
+useEffect(() => {
+  getStudents().then(d => {
+    setStudents(d);
+    setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
+  });
+}, []);
+
+// Re-fetch students whenever the print tab is active
+useEffect(() => {
+  if (activeTab === "print") {
     getStudents().then(d => {
       setStudents(d);
       setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
     });
-  }, []);
+  }
+}, [activeTab]);
 
   // Fetch settings on mount
   useEffect(() => {
