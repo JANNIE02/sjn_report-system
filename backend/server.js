@@ -41,7 +41,11 @@ function reassignPositions(students) {
     byClass[key].push(s);
   });
   Object.values(byClass).forEach(group => {
-    group.sort((a, b) => (a._calc?.totalAgg ?? 999) - (b._calc?.totalAgg ?? 999));
+   group.sort((a, b) => {
+  const aggDiff = (a._calc?.finalAggTotal ?? 999) - (b._calc?.finalAggTotal ?? 999);
+  if (aggDiff !== 0) return aggDiff;
+  return parseFloat(b._calc?.average ?? 0) - parseFloat(a._calc?.average ?? 0);
+}); 
     group.forEach((s, i) => { s._calc.position = i + 1; s._calc.outOf = group.length; });
   });
 }
