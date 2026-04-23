@@ -61,11 +61,16 @@ function getAgg(grade) {
   return { D1:1, D2:2, C3:3, C4:4, C5:5, C6:6, P7:7, P8:8, F9:9 }[grade] || 9;
 }
 
-function calcStudent(s) {
+function calcStudent(s, settings) {
   let botAggTotal = 0, mtAggTotal = 0, eotAggTotal = 0;
   let botCount = 0, mtCount = 0, eotCount = 0;
   const marks = { ...s.marks };
-  const calcSubjects = [...new Set([...SUBJECTS, ...Object.keys(marks || {})])];
+
+  // Use per-class subjects from settings if available, fall back to stored mark keys
+  const classSubjects = (settings?.classSubjects?.[s.class]) || [];
+  const calcSubjects = classSubjects.length
+    ? [...new Set([...classSubjects, ...Object.keys(marks || {})])]
+    : [...new Set([...SUBJECTS, ...Object.keys(marks || {})])];
 
   calcSubjects.forEach(subj => {
     const m = marks[subj] || {};

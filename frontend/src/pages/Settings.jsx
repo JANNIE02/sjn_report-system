@@ -28,17 +28,18 @@ export function getSubjectsForClass(cls, settings) {
     return (settings.classSubjects?.nursery) || CLASS_SUBJECT_PRESETS.nursery.subjects;
   }
 
-  // Lower primary: P1, P2, P3
-  const lowerMatch = upper.match(/^P[.\-]?([123])$/);
-  if (lowerMatch) {
-    return (settings.classSubjects?.lower_primary) || CLASS_SUBJECT_PRESETS.lower_primary.subjects;
-  }
+  // Lower primary: P1, P2, P3 (with or without stream letter e.g. P.1A)
+const lowerMatch = upper.match(/^P[.\-]?([123])[A-Z]?$/);
+if (lowerMatch) {
+  return (settings.classSubjects?.lower_primary) || CLASS_SUBJECT_PRESETS.lower_primary.subjects;
+}
 
-  // Upper primary: P4–P7
-  const upperMatch = upper.match(/^P[.\-]?([4567])$/);
-  if (upperMatch) {
-    return (settings.classSubjects?.upper_primary) || CLASS_SUBJECT_PRESETS.upper_primary.subjects;
-  }
+// Upper primary: P4–P7 (with or without stream letter e.g. P.5A, P.6B)
+const upperMatch = upper.match(/^P[.\-]?([4567])[A-Z]?$/);
+if (upperMatch) {
+  return (settings.classSubjects?.upper_primary) || CLASS_SUBJECT_PRESETS.upper_primary.subjects;
+}
+
 
   // Fallback to global subjects
   return settings.subjects || [];

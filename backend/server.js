@@ -26,21 +26,30 @@ async function getSettings() {
   return data || {};
 }
 
+function normalizeClass(cls) {
+  const upper = (cls || "").trim().toUpperCase();
+  const PRE_PRIMARY = ["BABY", "MIDDLE", "TOP"];
+  if (PRE_PRIMARY.includes(upper)) return upper;
+  return upper.replace(/\s*[A-Z]$/, "").trim();
+}
+
 function reassignPositions(students) {
   const byClass = {};
   students.forEach(s => {
-    if (!byClass[s.class]) byClass[s.class] = [];
-    byClass[s.class].push(s);
+    const key = normalizeClass(s.class);
+    if (!byClass[key]) byClass[key] = [];
+    byClass[key].push(s);
   });
-  Object.values(byClass).forEach(cls => {
-    cls.sort((a, b) => (a._calc?.totalAgg ?? 999) - (b._calc?.totalAgg ?? 999));
-    cls.forEach((s, i) => { s._calc.position = i + 1; s._calc.outOf = cls.length; });
+  Object.values(byClass).forEach(group => {
+    group.sort((a, b) => (a._calc?.totalAgg ?? 999) - (b._calc?.totalAgg ?? 999));
+    group.forEach((s, i) => { s._calc.position = i + 1; s._calc.outOf = group.length; });
   });
 }
 
 async function loadAndCalc() {
-  const raw = await db.getAllStudents();
-  const calculated = raw.map(s => calcStudent(s));
+  const raw      = await db.getAllStudents();
+  const settings = await getSettings();
+  const calculated = raw.map(s => calcStudent(s, settings));
   reassignPositions(calculated);
   return calculated;
 }
