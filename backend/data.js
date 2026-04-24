@@ -108,16 +108,6 @@ function calcStudent(s, settings) {
   });
 
   // ── Compute overall average (across all terms and subjects) ──
-  const allMarks = [];
-  calcSubjects.forEach(subj => {
-    const m = marks[subj] || {};
-    if (Number.isFinite(parseFloat(m.botMk))) allMarks.push(parseFloat(m.botMk));
-    if (Number.isFinite(parseFloat(m.mtMk)))  allMarks.push(parseFloat(m.mtMk));
-    if (Number.isFinite(parseFloat(m.eotMk))) allMarks.push(parseFloat(m.eotMk));
-  });
-  const avg = allMarks.length
-    ? (allMarks.reduce((a, b) => a + b, 0) / allMarks.length).toFixed(1)
-    : 0;
 
   // ── FIXED: Final aggregate = sum of per-subject final agg points ──
   // For each subject, average BOT + MT + EOT marks → grade → agg point, then sum all subjects.
@@ -149,6 +139,13 @@ function calcStudent(s, settings) {
     finalAggTotal += subjAgg;
     finalCount++;
   });
+
+  const finalMkVals = calcSubjects
+    .map(subj => parseFloat(marks[subj]?.finalMk))
+    .filter(v => Number.isFinite(v));
+  const avg = finalMkVals.length
+    ? (finalMkVals.reduce((a, b) => a + b, 0) / finalMkVals.length).toFixed(2)
+    : 0;
 
   // ── Division from aggregate total (same thresholds for all terms) ──
   const calcDivision = (aggTotal, count, marksObj, termAggKey) => {

@@ -286,7 +286,7 @@ export default function ClassListDownloadBar({ students, className, settings }) 
             cursor: "pointer",
           }}
         >
-          {["BOT", "MT", "EOT"].map((t) => (
+          {["BOT", "MT", "EOT","FINAL"].map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
