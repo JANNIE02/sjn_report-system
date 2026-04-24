@@ -462,7 +462,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map(r => (
+    {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.botMk)}</td>
@@ -477,6 +477,18 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
                 <td style={TD("center")}>{r.initials || ""}</td>
               </tr>
             ))}
+            <tr>
+              <td style={TD("left", true)} colSpan={9}>TOTAL AVERAGE</td>
+              <td style={{ ...TD("center"), fontWeight: 700 }} colSpan={2}>
+                {rows.length ? (rows.reduce((a, r) => a + (r.finalMk || 0), 0) / rows.length).toFixed(2) : ""}
+              </td>
+            </tr>
+            <tr>
+              <td style={TD("left", true)} colSpan={9}>DIVISION</td>
+              <td style={{ ...TD("center"), fontWeight: 700 }} colSpan={2}>
+                {s._calc?.division || ""}
+              </td>
+            </tr>
           </tbody>
         </table>
 
