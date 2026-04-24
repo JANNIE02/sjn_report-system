@@ -489,7 +489,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
           <tbody>
             <tr>
               <td style={{ border: B, padding: "1mm 2mm", fontWeight: 700, fontSize: "7.5pt", background: "transparent", width: "24mm" }}>GRADING SCALE</td>
-              {[["A+","95-100"],["A","90-94"],["B+","82-89"],["B","75-81"],["C+","70-74"],["C","60-69"],["D","55-59"],["E","50-54"],["F","0-49"]].map(([g, r]) => (
+              {[["A+","95-100"],["A","90-94"],["B+","80-89"],["B","75-79"],["C+","70-74"],["C","60-69"],["D","55-59"],["E","50-54"],["F","0-49"]].map(([g, r]) => (
                 <td key={g} style={{ border: B, padding: "1mm 2mm", textAlign: "center", background: "transparent" }}>
                   <div style={{ fontWeight: 700 }}>{g}</div><div>{r}</div>
                 </td>
