@@ -148,8 +148,26 @@ function calcStudent(s, settings) {
     : 0;
 
   // ── Division from aggregate total (same thresholds for all terms) ──
-  const calcDivision = (aggTotal, count, marksObj, termAggKey) => {
+const calcDivision = (aggTotal, count, marksObj, termAggKey) => {
     if (count === 0) return "X";
+    const isPrePrimClass = ["BABY", "MIDDLE", "TOP"].some(p =>
+      (s.class || "").toUpperCase().trim().includes(p)
+    );
+    if (isPrePrimClass) {
+      const vals = Object.values(marksObj)
+        .map(m => parseFloat(m[termAggKey === "botAgg" ? "botMk" : termAggKey === "mtAgg" ? "mtMk" : "eotMk"]))
+        .filter(v => Number.isFinite(v));
+      if (!vals.length) return "X";
+      const termAvg = vals.reduce((a, b) => a + b, 0) / vals.length;
+      return termAvg >= 90 ? "A+" :
+             termAvg >= 85 ? "A"  :
+             termAvg >= 70 ? "B+" :
+             termAvg >= 65 ? "B"  :
+             termAvg >= 60 ? "C+" :
+             termAvg >= 55 ? "C"  :
+             termAvg >= 50 ? "D"  :
+             termAvg >= 45 ? "E"  : "F";
+    }
     const hasF9 = Object.values(marksObj).some(m => m[termAggKey] === 9);
     let division =
       aggTotal <= 12 ? "1" :
@@ -162,15 +180,33 @@ function calcStudent(s, settings) {
     return division;
   };
 
-  let finalDivision =
-    finalAggTotal <= 12 ? "1" :
-    finalAggTotal <= 24 ? "2" :
-    finalAggTotal <= 28 ? "3" :
-    finalAggTotal <= 32 ? "4" :
-    finalAggTotal <= 36 ? "U" : "X";
-  if (finalCount === 0) finalDivision = "X";
-  if (hasFinalF9 && finalDivision === "1") finalDivision = "2";
-  else if (hasFinalF9 && finalDivision === "2") finalDivision = "3";
+  const isPrePrim = ["BABY", "MIDDLE", "TOP"].some(p =>
+    (s.class || "").toUpperCase().trim().includes(p)
+  );
+
+  let finalDivision;
+  if (isPrePrim) {
+    const avgNum = parseFloat(avg);
+    finalDivision =
+      avgNum >= 90 ? "A+" :
+      avgNum >= 85 ? "A"  :
+      avgNum >= 70 ? "B+" :
+      avgNum >= 65 ? "B"  :
+      avgNum >= 60 ? "C+" :
+      avgNum >= 55 ? "C"  :
+      avgNum >= 50 ? "D"  :
+      avgNum >= 45 ? "E"  : "F";
+  } else {
+    finalDivision =
+      finalAggTotal <= 12 ? "1" :
+      finalAggTotal <= 24 ? "2" :
+      finalAggTotal <= 28 ? "3" :
+      finalAggTotal <= 32 ? "4" :
+      finalAggTotal <= 36 ? "U" : "X";
+    if (finalCount === 0) finalDivision = "X";
+    if (hasFinalF9 && finalDivision === "1") finalDivision = "2";
+    else if (hasFinalF9 && finalDivision === "2") finalDivision = "3";
+  }
 
   const botDivision = calcDivision(botAggTotal, botCount, marks, "botAgg");
   const mtDivision  = calcDivision(mtAggTotal,  mtCount,  marks, "mtAgg");

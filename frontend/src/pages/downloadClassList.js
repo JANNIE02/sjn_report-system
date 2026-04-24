@@ -81,14 +81,14 @@ function getGrade(mark) {
 function getNurseryGrade(mark) {
   const m = Number(mark);
   if (isNaN(m) || mark === "" || mark === null || mark === undefined) return "";
-  if (m >= 95) return "A+";
-  if (m >= 90) return "A";
-  if (m >= 80) return "B+";
-  if (m >= 75) return "B";
-  if (m >= 70) return "C+";
-  if (m >= 60) return "C";
-  if (m >= 55) return "D";
-  if (m >= 50) return "E";
+  if (m >= 90) return "A+";
+  if (m >= 85) return "A";
+  if (m >= 70) return "B+";
+  if (m >= 65) return "B";
+  if (m >= 60) return "C+";
+  if (m >= 55) return "C";
+  if (m >= 50) return "D";
+  if (m >= 45) return "E";
   return "F";
 }
 
@@ -269,10 +269,9 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
 
   // FIX: EOT is "EOT RESULTS SHEET", only FINAL is "FINAL RESULTS SHEET"
   const sheetTitle = isEmpty ? "CLASS LIST TEMPLATE" : (isFinal ? "FINAL RESULTS SHEET" : `${testLabel} RESULTS SHEET`);
-  const gradingNote = nursery
-    ? "Nursery Grading: A+(95-100) A(90-94) B+(80-89) B(75-79) C+(70-74) C(60-69) D(55-59) E(50-54) F(0-49)"
-    : "Grading: D1(95-100) D2(80-94) C3(70-79) C4(65-69) C5(60-64) C6(55-59) P7(50-54) P8(45-49) F9(0-44)";
-
+ const gradingNote = nursery
+  ? "Nursery Grading: A+(90-100) A(85-89) B+(70-79) B(65-69) C+(60-64) C(55-59) D(50-54) E(45-49) F(0-44)"
+  : "Grading: D1(95-100) D2(80-94) C3(70-79) C4(65-69) C5(60-64) C6(55-59) P7(50-54) P8(45-49) F9(0-44)";
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"/>
 <title>${schoolName} – ${className} ${testLabel} Results ${term} ${year}</title>

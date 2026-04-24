@@ -69,16 +69,17 @@ const Watermark = memo(() => (
 function prePrimaryGrade(mk) {
   const m = parseFloat(mk);
   if (isNaN(m)) return "";
-  if (m >= 95) return "A+";
-  if (m >= 90) return "A";
-  if (m >= 82) return "B+";
-  if (m >= 75) return "B";
-  if (m >= 70) return "C+";
-  if (m >= 60) return "C";
-  if (m >= 55) return "D";
-  if (m >= 50) return "E";
+  if (m >= 90) return "A+";
+  if (m >= 85) return "A";
+  if (m >= 70) return "B+";
+  if (m >= 65) return "B";
+  if (m >= 60) return "C+";
+  if (m >= 55) return "C";
+  if (m >= 50) return "D";
+  if (m >= 45) return "E";
   return "F";
 }
+
 
 function primaryAutoComment(mk) {
   const m = parseFloat(mk);
@@ -97,14 +98,14 @@ function primaryAutoComment(mk) {
 function prePrimaryAutoComment(mk) {
   const m = parseFloat(mk);
   if (isNaN(m)) return "AVOID MISSING EXAMS";
-  if (m >= 95) return "EXCELLENT";
-  if (m >= 90) return "V. GOOD";
-  if (m >= 80) return "GOOD";
-  if (m >= 75) return "Q.GOOD";
-  if (m >= 70) return "F.GOOD";
-  if (m >= 60) return "GOOD TRIAL";
-  if (m >= 55) return "FAIR TRIAL";
-  if (m >= 50) return "TRIED";
+  if (m >= 90) return "EXCELLENT";
+  if (m >= 85) return "V. GOOD";
+  if (m >= 70) return "GOOD";
+  if (m >= 65) return "Q.GOOD";
+  if (m >= 60) return "F.GOOD";
+  if (m >= 55) return "GOOD TRIAL";
+  if (m >= 50) return "FAIR TRIAL";
+  if (m >= 45) return "TRIED";
   return "IMPROVE";
 }
 
@@ -445,13 +446,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
             <div><span style={{ fontWeight: 700 }}>House </span><span>{s.house || ""}</span></div>
           </div>
 
-          <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
-            <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "transparent" }}>POSITIONING</div>
-            <div style={{ display: "flex", borderBottom: B }}>
-              <div style={{ flex: 1, borderRight: B, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "7.5pt" }}>POSITION (CLASS)</div>
-              <div style={{ flex: 1, padding: "1.5mm 2mm", fontWeight: 700, fontSize: "8pt", textAlign: "center" }}>{s._calc?.position || ""} out of {s._calc?.outOf || ""}</div>
-            </div>
-          </div>
+         
         </div>
 
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
@@ -489,7 +484,15 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
           <tbody>
             <tr>
               <td style={{ border: B, padding: "1mm 2mm", fontWeight: 700, fontSize: "7.5pt", background: "transparent", width: "24mm" }}>GRADING SCALE</td>
-              {[["A+","95-100"],["A","90-94"],["B+","80-89"],["B","75-79"],["C+","70-74"],["C","60-69"],["D","55-59"],["E","50-54"],["F","0-49"]].map(([g, r]) => (
+              {[["A+","90-100"],
+  ["A","85-89"],
+  ["B+","70-79"],
+  ["B","65-69"],
+  ["C+","60-64"],
+  ["C","55-59"],
+  ["D","50-54"],
+  ["E","45-49"],
+  ["F","0-44"]].map(([g, r]) => (
                 <td key={g} style={{ border: B, padding: "1mm 2mm", textAlign: "center", background: "transparent" }}>
                   <div style={{ fontWeight: 700 }}>{g}</div><div>{r}</div>
                 </td>
