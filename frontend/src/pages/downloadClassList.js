@@ -143,39 +143,35 @@ function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
 
 function buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal) {
   const computed = students.map((s) => {
-    // For FINAL: use the already-calculated values from calcStudent entirely
     if (isFinal) {
-  const backendAgg = s?._calc?.finalAggTotal;
-  const backendDiv = s?._calc?.division;
+      const backendAgg = s?._calc?.finalAggTotal;
+      const backendDiv = s?._calc?.division;
 
-  const finalMks = subjects
-    .map(subj => parseFloat(s?.marks?.[subj]?.finalMk))
-    .filter(v => Number.isFinite(v));
+      const finalMks = subjects
+        .map(subj => parseFloat(s?.marks?.[subj]?.finalMk))
+        .filter(v => Number.isFinite(v));
 
-  const hasAny = finalMks.length > 0;
-  const totalMk = finalMks.reduce((a, b) => a + b, 0);
+      const hasAny = finalMks.length > 0;
+      const totalMk = finalMks.reduce((a, b) => a + b, 0);
 
-  const totalMkDisplay  = hasAny ? parseFloat(totalMk.toFixed(1)) : "";
-  const avgDisplay      = hasAny ? parseFloat((totalMk / finalMks.length).toFixed(2)) : "";
-  const totalAggDisplay = hasAny && backendAgg != null ? backendAgg : "";
-  const divisionDisplay = hasAny && backendDiv != null ? backendDiv : "";
-  const sortAgg         = Number(backendAgg) || 0;
+      const totalMkDisplay  = hasAny ? parseFloat(totalMk.toFixed(1)) : "";
+      const avgDisplay      = hasAny ? parseFloat((totalMk / finalMks.length).toFixed(2)) : "";
+      const totalAggDisplay = hasAny && backendAgg != null ? backendAgg : "";
+      const divisionDisplay = hasAny && backendDiv != null ? backendDiv : "";
+      const sortAgg         = Number(backendAgg) || 0;
 
-  return { s, sortAgg, totalAggDisplay, avgDisplay, divisionDisplay, totalMkDisplay };
-}
+      return { s, sortAgg, totalAggDisplay, avgDisplay, divisionDisplay, totalMkDisplay };
+    }
 
-    // BOT / MT / EOT — existing logic unchanged
+    // BOT / MT / EOT
     const metric = calcStudentMetrics(s, subjects, markKey, aggKey, isEOT);
     const backendAgg = isEOT ? s?._calc?.eotAggTotal : s?._calc?.botAggTotal;
-    const backendAvg = s?._calc?.average;
     const backendDiv = isEOT ? s?._calc?.eotDivision : s?._calc?.botDivision;
     const useBackend = backendAgg != null;
     const sortAgg    = useBackend ? Number(backendAgg) : metric.totalAgg;
 
     const totalAggDisplay = metric.count > 0 ? (useBackend ? backendAgg : metric.totalAgg) : "";
-    const avgDisplay      = metric.count > 0
-      ? (useBackend && backendAvg != null ? parseFloat(Number(backendAvg).toFixed(1)) : metric.avg)
-      : "";
+    const avgDisplay      = metric.count > 0 ? metric.avg : "";  // ← fix: always use term-specific avg
     const divisionDisplay = metric.count > 0 ? (useBackend && backendDiv != null ? backendDiv : metric.division) : "";
     const totalMkDisplay  = metric.count > 0 ? parseFloat(Number(metric.totalMk).toFixed(1)) : "";
 
