@@ -123,7 +123,7 @@ function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
     if (isEOT && student?.marks?.[subj]?.eotGrade === "F9") hasF9 = true;
   });
 
-  const avg = count ? (totalMk / count).toFixed(1) : "";
+  const avg = count ? (totalMk / count).toFixed(2) : "";
 
   let division = "";
   if (count > 0) {
