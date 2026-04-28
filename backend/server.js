@@ -84,7 +84,7 @@ async function savePhoto(id, base64String) {
     .from("PHOTOS")
     .getPublicUrl(filename);
 
-  return data.publicUrl;
+  return `${data.publicUrl}?t=${Date.now()}`;
 }
 
 // STUDENTS

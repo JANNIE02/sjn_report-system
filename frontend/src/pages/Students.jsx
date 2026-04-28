@@ -219,6 +219,7 @@ function EditDetailsModal({ student, saving, onSave, onClose, onPhotoChange }) {
     studentId: student.studentId || "",
     lin:       student.conduct?.lin || "",
   });
+  const [previewUrl, setPreviewUrl] = useState(student.photoUrl || null);
 
   const set = (field, val) => setForm(f => ({ ...f, [field]: val }));
 
@@ -233,7 +234,11 @@ function EditDetailsModal({ student, saving, onSave, onClose, onPhotoChange }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 }}>
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
           <div>
-            <EditableAvatar student={{ ...student, name: form.name }} onPhotoChange={onPhotoChange} size="lg" />
+           <EditableAvatar 
+  student={{ ...student, name: form.name, photoUrl: previewUrl }} 
+  onPhotoChange={(b64) => { setPreviewUrl(b64 || null); onPhotoChange(b64); }} 
+  size="lg" 
+/>
             <div style={{ fontSize: 9, color: "#aab4c0", textAlign: "center", marginTop: 4, fontStyle: "italic" }}>hover to edit</div>
           </div>
           <div>
@@ -656,7 +661,7 @@ const saveDetails = async (formData) => {
       conduct:   { ...(editingDetails.conduct || {}), lin: formData.lin },
       ...(editingDetails.photoBase64 !== undefined ? { photoBase64: editingDetails.photoBase64 } : {}),
     });
-    
+
     setSaving(false);
     showToast(`✅ Details updated for ${formData.name}`, "success");
     setEditingDetails(null);
