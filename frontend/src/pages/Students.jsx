@@ -645,7 +645,7 @@ export default function Students() {
     setEditStudent(prev => ({ ...prev, photoBase64: base64orNull || null, photoUrl: base64orNull || undefined }));
   };
 
-  const saveDetails = async (formData) => {
+const saveDetails = async (formData) => {
     setSaving(true);
     await updateStudent(editingDetails.id, {
       name:      formData.name,
@@ -654,7 +654,9 @@ export default function Students() {
       house:     formData.house,
       studentId: formData.studentId,
       conduct:   { ...(editingDetails.conduct || {}), lin: formData.lin },
+      ...(editingDetails.photoBase64 !== undefined ? { photoBase64: editingDetails.photoBase64 } : {}),
     });
+    
     setSaving(false);
     showToast(`✅ Details updated for ${formData.name}`, "success");
     setEditingDetails(null);
