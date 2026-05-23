@@ -1,7 +1,4 @@
 // ClassListDownloadBar.jsx
-// Shows download buttons for the currently-selected class.
-// Each action lets the user choose between PDF (HTML → print-to-PDF) or Excel (.xlsx).
-
 import { useState } from "react";
 import {
   downloadFilledClassList,
@@ -11,6 +8,22 @@ import {
   downloadExcelSubjectMarkSheet,
   getSubjectsForClass,
 } from "./downloadClassList";
+
+const TERMS = ["T1", "T2", "T3"];
+
+// ── Flatten term-nested marks for a student ───────────────────
+function flattenMarksForTerm(student, term) {
+  const marks = student.marks || {};
+  const keys = Object.keys(marks);
+  if (keys.length === 0) return { ...student, marks: {} };
+  // Already term-nested
+  if (keys.every(k => TERMS.includes(k))) {
+    return { ...student, marks: marks[term] || {} };
+  }
+  // Old flat format — treat as T1
+  if (term === "T1") return student;
+  return { ...student, marks: {} };
+}
 
 // ── tiny pill button ──────────────────────────────────────────
 function FormatPill({ label, active, onClick }) {
@@ -50,7 +63,6 @@ function DownloadRow({ icon, label, description, format, onFormatChange, onDownl
         flexWrap: "wrap",
       }}
     >
-      {/* icon + text */}
       <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, minWidth: 160 }}>
         <span style={{ fontSize: 18 }}>{icon}</span>
         <div>
@@ -59,13 +71,11 @@ function DownloadRow({ icon, label, description, format, onFormatChange, onDownl
         </div>
       </div>
 
-      {/* format pills */}
       <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
         <FormatPill label="📄 PDF" active={format === "pdf"} onClick={() => onFormatChange("pdf")} />
         <FormatPill label="📊 Excel" active={format === "xlsx"} onClick={() => onFormatChange("xlsx")} />
       </div>
 
-      {/* download button */}
       <button
         onClick={onDownload}
         disabled={loading}
@@ -90,13 +100,7 @@ function DownloadRow({ icon, label, description, format, onFormatChange, onDownl
       >
         {loading ? (
           <>
-            <span
-              style={{
-                width: 12, height: 12, border: "2px solid rgba(255,255,255,0.4)",
-                borderTopColor: "#fff", borderRadius: "50%",
-                display: "inline-block", animation: "clSpin 0.6s linear infinite",
-              }}
-            />
+            <span style={{ width: 12, height: 12, border: "2px solid rgba(255,255,255,0.4)", borderTopColor: "#fff", borderRadius: "50%", display: "inline-block", animation: "clSpin 0.6s linear infinite" }} />
             Preparing…
           </>
         ) : (
@@ -109,12 +113,12 @@ function DownloadRow({ icon, label, description, format, onFormatChange, onDownl
   );
 }
 
-// ── Subject mark-sheet row (has extra subject + mark-type selectors) ──
-function MarkSheetRow({ className, students, settings, format, onFormatChange }) {
+// ── Subject mark-sheet row ────────────────────────────────────
+function MarkSheetRow({ className, students, settings, format, onFormatChange, term }) {
   const subjects = getSubjectsForClass(className, settings);
-  const [subject, setSubject] = useState(subjects[0] || "");
+  const [subject,  setSubject]  = useState(subjects[0] || "");
   const [markType, setMarkType] = useState("BOT");
-  const [loading, setLoading] = useState(false);
+  const [loading,  setLoading]  = useState(false);
 
   const sel = {
     padding: "6px 8px",
@@ -129,11 +133,13 @@ function MarkSheetRow({ className, students, settings, format, onFormatChange })
   const handleDownload = async () => {
     if (!subject) return;
     setLoading(true);
+    // Flatten marks for the selected term before passing to download functions
+    const flatStudents = students.map(s => flattenMarksForTerm(s, term));
     try {
       if (format === "xlsx") {
-        await downloadExcelSubjectMarkSheet(students, className, subject, settings, markType);
+        await downloadExcelSubjectMarkSheet(flatStudents, className, subject, settings, markType);
       } else {
-        downloadSubjectMarkSheetTemplate(students, className, subject, settings, markType);
+        downloadSubjectMarkSheetTemplate(flatStudents, className, subject, settings, markType);
       }
     } finally {
       setLoading(false);
@@ -161,7 +167,6 @@ function MarkSheetRow({ className, students, settings, format, onFormatChange })
         </div>
       </div>
 
-      {/* subject + mark type selectors */}
       <select value={subject} onChange={(e) => setSubject(e.target.value)} style={sel}>
         {subjects.map((s) => <option key={s} value={s}>{s}</option>)}
       </select>
@@ -169,7 +174,6 @@ function MarkSheetRow({ className, students, settings, format, onFormatChange })
         {["BOT", "MT", "EOT"].map((t) => <option key={t} value={t}>{t}</option>)}
       </select>
 
-      {/* format pills */}
       <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
         <FormatPill label="📄 PDF" active={format === "pdf"} onClick={() => onFormatChange("pdf")} />
         <FormatPill label="📊 Excel" active={format === "xlsx"} onClick={() => onFormatChange("xlsx")} />
@@ -212,21 +216,24 @@ function MarkSheetRow({ className, students, settings, format, onFormatChange })
 
 // ── Main export ───────────────────────────────────────────────
 export default function ClassListDownloadBar({ students, className, settings }) {
-  // Each action tracks its own format choice; defaults are: filled=pdf, blank=pdf, marksheet=pdf
-  const [filledFmt,    setFilledFmt]    = useState("pdf");
-  const [blankFmt,     setBlankFmt]     = useState("pdf");
-  const [marksheetFmt, setMarksheetFmt] = useState("pdf");
+  const [term,           setTerm]           = useState("T1");
+  const [filledFmt,      setFilledFmt]      = useState("pdf");
+  const [blankFmt,       setBlankFmt]       = useState("pdf");
+  const [marksheetFmt,   setMarksheetFmt]   = useState("pdf");
   const [filledMarkType, setFilledMarkType] = useState("EOT");
-  const [loadingFilled, setLoadingFilled] = useState(false);
-  const [loadingBlank,  setLoadingBlank]  = useState(false);
+  const [loadingFilled,  setLoadingFilled]  = useState(false);
+  const [loadingBlank,   setLoadingBlank]   = useState(false);
+
+  // Flatten all students' marks for the selected term
+  const flatStudents = students.map(s => flattenMarksForTerm(s, term));
 
   const handleFilled = async () => {
     setLoadingFilled(true);
     try {
       if (filledFmt === "xlsx") {
-        await downloadExcelClassList(students, className, settings, false, filledMarkType);
+        await downloadExcelClassList(flatStudents, className, settings, false, filledMarkType);
       } else {
-        downloadFilledClassList(students, className, settings, filledMarkType);
+        downloadFilledClassList(flatStudents, className, settings, filledMarkType);
       }
     } finally {
       setLoadingFilled(false);
@@ -270,7 +277,29 @@ export default function ClassListDownloadBar({ students, className, settings }) 
         </span>
       </div>
 
-      {/* Exam type selector (affects Filled Results PDF/Excel) */}
+      {/* Term selector */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ fontSize: 12, fontWeight: 800, color: "#1a3a5c" }}>Term:</span>
+        <div style={{ display: "flex", gap: 6 }}>
+          {TERMS.map(t => (
+            <button key={t} onClick={() => setTerm(t)}
+              style={{
+                padding: "5px 14px",
+                background: term === t ? "#1a3a5c" : "#fff",
+                color:      term === t ? "#fff"    : "#1a3a5c",
+                border: `1.5px solid ${term === t ? "#1a3a5c" : "#d1dbe8"}`,
+                borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
+              }}>
+              {t}
+            </button>
+          ))}
+        </div>
+        <span style={{ fontSize: 11, color: "#6b7e96" }}>
+          Downloads will use <strong style={{ color: "#1a3a5c" }}>{term}</strong> marks
+        </span>
+      </div>
+
+      {/* Exam type selector */}
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginTop: 2 }}>
         <span style={{ fontSize: 12, fontWeight: 800, color: "#1a3a5c" }}>Exam type</span>
         <select
@@ -286,7 +315,7 @@ export default function ClassListDownloadBar({ students, className, settings }) 
             cursor: "pointer",
           }}
         >
-          {["BOT", "MT", "EOT","FINAL"].map((t) => (
+          {["BOT", "MT", "EOT", "FINAL"].map((t) => (
             <option key={t} value={t}>{t}</option>
           ))}
         </select>
@@ -296,7 +325,7 @@ export default function ClassListDownloadBar({ students, className, settings }) 
       <DownloadRow
         icon="📋"
         label="Filled Results Sheet"
-        description={`${students.length} student${students.length !== 1 ? "s" : ""} · shows ${filledMarkType} totals/averages`}
+        description={`${students.length} student${students.length !== 1 ? "s" : ""} · ${term} · shows ${filledMarkType} totals/averages`}
         format={filledFmt}
         onFormatChange={setFilledFmt}
         onDownload={handleFilled}
@@ -321,6 +350,7 @@ export default function ClassListDownloadBar({ students, className, settings }) 
         settings={settings}
         format={marksheetFmt}
         onFormatChange={setMarksheetFmt}
+        term={term}
       />
     </div>
   );

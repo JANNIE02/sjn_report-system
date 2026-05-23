@@ -8,11 +8,30 @@ const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 const DIV_BG  = { "1":"#dcfce7","2":"#dbeafe","3":"#fef3c7","4":"#fce7f3","X":"#fee2e2" };
 const DIV_TXT = { "1":"#166534","2":"#1e40af","3":"#92400e","4":"#9d174d","X":"#991b1b" };
 
+const TERMS = ["T1", "T2", "T3"];
+
 const PRE_PRIMARY_CLASSES = ["BABY", "MIDDLE", "TOP"];
 const isPrePrimary = (cls) =>
   PRE_PRIMARY_CLASSES.some((p) =>
     (cls || "").toUpperCase().replace(/[-_]/g, " ").trim() === p
   );
+
+// ── Migrate old flat marks → { T1: { ... } } ──────────────
+function migrateMarks(marks) {
+  if (!marks || typeof marks !== "object") return { T1: {} };
+  // Already term-nested if keys are T1/T2/T3
+  const keys = Object.keys(marks);
+  if (keys.length === 0) return { T1: {} };
+  if (keys.every(k => TERMS.includes(k))) return marks;
+  // Old flat format — wrap everything in T1
+  return { T1: marks };
+}
+
+// ── Get marks for a specific term ─────────────────────────
+function getTermMarks(marks, term) {
+  const nested = migrateMarks(marks);
+  return nested[term] || {};
+}
 
 function primaryAutoComment(mk) {
   const m = parseFloat(mk);
@@ -209,6 +228,46 @@ function DivBadge({ div }) {
   );
 }
 
+// ── Term Selector ──────────────────────────────────────────
+function TermSelector({ value, onChange, marks }) {
+  const nested = migrateMarks(marks);
+  const termHasData = (term) => {
+    const m = nested[term] || {};
+    return Object.values(m).some(v => v?.botMk || v?.mtMk || v?.eotMk);
+  };
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 18 }}>
+      <span style={{ fontSize: 11, fontWeight: 700, color: "#6b7e96", textTransform: "uppercase", letterSpacing: "0.5px" }}>Term:</span>
+      <div style={{ display: "flex", gap: 6 }}>
+        {TERMS.map(t => {
+          const hasData = termHasData(t);
+          const isActive = value === t;
+          return (
+            <button key={t} onClick={() => onChange(t)}
+              style={{
+                padding: "6px 16px",
+                background: isActive ? "#2563a8" : "#f0f4f8",
+                color: isActive ? "#fff" : "#1a3a5c",
+                border: `1.5px solid ${isActive ? "#2563a8" : "#d1dbe8"}`,
+                borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: "pointer",
+                position: "relative",
+              }}>
+              {t}
+              {hasData && !isActive && (
+                <span style={{ position: "absolute", top: -4, right: -4, width: 8, height: 8, borderRadius: "50%", background: "#22c55e", border: "1.5px solid #fff" }} title="Has marks" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <span style={{ fontSize: 11, color: "#aab4c0", fontStyle: "italic" }}>
+        {termHasData(value) ? "✅ has marks" : "⬜ empty"}
+      </span>
+    </div>
+  );
+}
+
 // ── Edit Details Modal ─────────────────────────────────────
 function EditDetailsModal({ student, saving, onSave, onClose, onPhotoChange }) {
   const [form, setForm] = useState({
@@ -234,11 +293,11 @@ function EditDetailsModal({ student, saving, onSave, onClose, onPhotoChange }) {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 22 }}>
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
           <div>
-           <EditableAvatar 
-  student={{ ...student, name: form.name, photoUrl: previewUrl }} 
-  onPhotoChange={(b64) => { setPreviewUrl(b64 || null); onPhotoChange(b64); }} 
-  size="lg" 
-/>
+            <EditableAvatar
+              student={{ ...student, name: form.name, photoUrl: previewUrl }}
+              onPhotoChange={(b64) => { setPreviewUrl(b64 || null); onPhotoChange(b64); }}
+              size="lg"
+            />
             <div style={{ fontSize: 9, color: "#aab4c0", textAlign: "center", marginTop: 4, fontStyle: "italic" }}>hover to edit</div>
           </div>
           <div>
@@ -357,8 +416,23 @@ function BulkBar({ count, onDelete, onClear, deleting }) {
 function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
   const [localStudent, setLocalStudent] = useState(student);
   const [photoSaving,  setPhotoSaving]  = useState(false);
-  const marks    = localStudent.marks || {};
-  const subjects = Object.keys(marks).filter(k => marks[k]?.botMk || marks[k]?.mtMk || marks[k]?.eotMk);
+  const [viewTerm,     setViewTerm]     = useState("T1");
+
+  // On open, default to the latest term that has data
+  useEffect(() => {
+    const nested = migrateMarks(student.marks);
+    for (const t of ["T3", "T2", "T1"]) {
+      const m = nested[t] || {};
+      if (Object.values(m).some(v => v?.botMk || v?.mtMk || v?.eotMk)) {
+        setViewTerm(t);
+        return;
+      }
+    }
+    setViewTerm("T1");
+  }, [student.id]);
+
+  const termMarks = getTermMarks(localStudent.marks, viewTerm);
+  const subjects  = Object.keys(termMarks).filter(k => termMarks[k]?.botMk || termMarks[k]?.mtMk || termMarks[k]?.eotMk);
 
   const handlePhotoChange = async (base64orNull) => {
     setPhotoSaving(true);
@@ -367,7 +441,6 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
     setPhotoSaving(false);
   };
 
-  // Helper: compute finalMk for a subject's marks object
   const computeSubjectFinalMk = (m) => {
     const vals = [m.botMk, m.mtMk, m.eotMk]
       .map(v => parseFloat(v))
@@ -408,9 +481,12 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
         <button onClick={onClose} style={closeBtn}>✕</button>
       </div>
 
+      {/* Term tabs for viewing */}
+      <TermSelector value={viewTerm} onChange={setViewTerm} marks={localStudent.marks} />
+
       {subjects.length === 0 ? (
         <div style={{ padding: "32px 0", textAlign: "center", color: "#6b7e96", fontSize: 14 }}>
-          No marks recorded yet.<br /><br />
+          No marks recorded for {viewTerm} yet.<br /><br />
           <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
             <button onClick={onEditDetails} style={btnSecondary}>👤 Edit Details</button>
             <button onClick={onEdit} style={btnPrimary}>✏️ Enter Marks Now</button>
@@ -427,7 +503,7 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
               </thead>
               <tbody>
                 {subjects.map((subj, i) => {
-                  const m = marks[subj] || {};
+                  const m = termMarks[subj] || {};
                   const finalMk = computeSubjectFinalMk(m);
                   const comment = resolveComment(
                     m.comment,
@@ -483,7 +559,9 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
 }
 
 // ── Edit Marks Modal ───────────────────────────────────────
-function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExtra, onConduct, onPhotoChange }) {
+function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExtra, onConduct, onPhotoChange, activeTerm, onTermChange }) {
+  const termMarks = getTermMarks(student.marks, activeTerm);
+
   return (
     <Overlay onClose={onClose} wide>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
@@ -498,6 +576,13 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
           </div>
         </div>
         <button onClick={onClose} style={closeBtn}>✕</button>
+      </div>
+
+      {/* Term selector */}
+      <TermSelector value={activeTerm} onChange={onTermChange} marks={student.marks} />
+
+      <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "8px 14px", marginBottom: 16, fontSize: 12, color: "#1e40af" }}>
+        📌 Entering marks for <strong>{activeTerm}</strong>. Other terms' marks are kept safe and unchanged.
       </div>
 
       <div style={{ marginBottom: 16, maxWidth: 320 }}>
@@ -522,7 +607,7 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
                 <td style={{ ...td, fontWeight: 700, color: "#1a3a5c", minWidth: 150 }}>{subj}</td>
                 {["botMk","mtMk","eotMk"].map(key => (
                   <td key={key} style={td}>
-                    <input type="number" min="0" max="100" value={student.marks?.[subj]?.[key] ?? ""}
+                    <input type="number" min="0" max="100" value={termMarks?.[subj]?.[key] ?? ""}
                       onChange={e => onChange(subj, key, e.target.value)}
                       style={{ width: 72, padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 13, textAlign: "center" }}
                       placeholder="0–100" />
@@ -530,14 +615,14 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
                 ))}
                 <td style={td}>
                   <input
-                    value={student.marks?.[subj]?.comment ?? autoSubjectComment(student.class, student.marks?.[subj]?.eotMk)}
+                    value={termMarks?.[subj]?.comment ?? autoSubjectComment(student.class, termMarks?.[subj]?.eotMk)}
                     onChange={e => onChange(subj, "comment", e.target.value)}
                     style={{ width: 140, padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 12 }}
                     placeholder="Auto from mark"
                   />
                 </td>
                 <td style={td}>
-                  <input value={student.marks?.[subj]?.initials ?? ""} onChange={e => onChange(subj, "initials", e.target.value)}
+                  <input value={termMarks?.[subj]?.initials ?? ""} onChange={e => onChange(subj, "initials", e.target.value)}
                     style={{ width: 60, padding: "6px 8px", border: "1.5px solid #d1dbe8", borderRadius: 6, fontSize: 13, textAlign: "center" }}
                     placeholder="e.g. MK" maxLength={4} />
                 </td>
@@ -564,7 +649,7 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
       </div>
 
       <div style={{ display: "flex", gap: 10 }}>
-        <button onClick={onSave} disabled={saving} style={btnPrimary}>{saving ? "Saving…" : "💾 Save Marks"}</button>
+        <button onClick={onSave} disabled={saving} style={btnPrimary}>{saving ? "Saving…" : `💾 Save ${activeTerm} Marks`}</button>
         <button onClick={onClose} style={btnOutline}>Cancel</button>
       </div>
     </Overlay>
@@ -602,7 +687,9 @@ export default function Students() {
   const [selected,       setSelected]       = useState(new Set());
   const [confirmDelete,  setConfirmDelete]  = useState(false);
   const [bulkDeleting,   setBulkDeleting]   = useState(false);
-  const [bulkMarks, setBulkMarks] = useState(false);
+  const [bulkMarks,      setBulkMarks]      = useState(false);
+  // Active term for the edit modal
+  const [activeTerm,     setActiveTerm]     = useState("T1");
   const fileRef = useRef();
 
   const showToast = (msg, type = "default") => {
@@ -650,7 +737,7 @@ export default function Students() {
     setEditStudent(prev => ({ ...prev, photoBase64: base64orNull || null, photoUrl: base64orNull || undefined }));
   };
 
-const saveDetails = async (formData) => {
+  const saveDetails = async (formData) => {
     setSaving(true);
     await updateStudent(editingDetails.id, {
       name:      formData.name,
@@ -715,37 +802,83 @@ const saveDetails = async (formData) => {
     resetForm(); load();
   };
 
-  const openEdit = s => { setViewStudent(null); setEditStudent(JSON.parse(JSON.stringify(s))); };
+  const openEdit = (s) => {
+    setViewStudent(null);
+    const copy = JSON.parse(JSON.stringify(s));
+    // Migrate marks to term-nested format in the edit copy
+    copy.marks = migrateMarks(copy.marks);
+    // Default to latest term that has data
+    let defaultTerm = "T1";
+    for (const t of ["T3", "T2", "T1"]) {
+      const m = copy.marks[t] || {};
+      if (Object.values(m).some(v => v?.botMk || v?.mtMk || v?.eotMk)) {
+        defaultTerm = t;
+        break;
+      }
+    }
+    setActiveTerm(defaultTerm);
+    setEditStudent(copy);
+  };
+
   const openEditDetails = s => { setViewStudent(null); setEditingDetails(JSON.parse(JSON.stringify(s))); };
 
-  const setMark    = (subj, key, val) => setEditStudent(prev => ({ ...prev, marks: { ...prev.marks, [subj]: { ...(prev.marks?.[subj] || {}), [key]: val } } }));
-  const setExtra   = (field, val)     => setEditStudent(prev => ({ ...prev, [field]: val }));
-  const setConduct = (key, val)       => setEditStudent(prev => ({ ...prev, conduct: { ...(prev.conduct || {}), [key]: val } }));
+  // Mark change now targets the active term
+  const setMark = (subj, key, val) => setEditStudent(prev => ({
+    ...prev,
+    marks: {
+      ...prev.marks,
+      [activeTerm]: {
+        ...(prev.marks?.[activeTerm] || {}),
+        [subj]: {
+          ...(prev.marks?.[activeTerm]?.[subj] || {}),
+          [key]: val,
+        },
+      },
+    },
+  }));
+
+  const setExtra   = (field, val) => setEditStudent(prev => ({ ...prev, [field]: val }));
+  const setConduct = (key, val)   => setEditStudent(prev => ({ ...prev, conduct: { ...(prev.conduct || {}), [key]: val } }));
 
   const saveMarks = async () => {
     setSaving(true);
+    // marks is already term-nested at this point
     await updateStudent(editStudent.id, {
-      marks: editStudent.marks, ctComment: editStudent.ctComment,
-      htComment: editStudent.htComment, ctInitials: editStudent.ctInitials,
-      conduct: editStudent.conduct, studentId: editStudent.studentId,
+      marks: editStudent.marks,
+      ctComment: editStudent.ctComment,
+      htComment: editStudent.htComment,
+      ctInitials: editStudent.ctInitials,
+      conduct: editStudent.conduct,
+      studentId: editStudent.studentId,
       ...(editStudent.photoBase64 !== undefined ? { photoBase64: editStudent.photoBase64 } : {}),
     });
     setSaving(false);
-    showToast(`✅ Marks saved for ${editStudent.name}`, "success");
+    showToast(`✅ ${activeTerm} marks saved for ${editStudent.name}`, "success");
     setEditStudent(null); load();
   };
 
-  const hasMarks = s => Object.values(s.marks || {}).some(v => v?.botMk || v?.mtMk || v?.eotMk);
+  // Check if any term has marks
+  const hasMarks = s => {
+    const nested = migrateMarks(s.marks);
+    return TERMS.some(t =>
+      Object.values(nested[t] || {}).some(v => v?.botMk || v?.mtMk || v?.eotMk)
+    );
+  };
+
   const getStudentSubjects = (student) => {
     const classSubjects = getSubjectsForClass(student?.class || "", settings) || [];
-    const existingMarksSubjects = Object.entries(student?.marks || {})
-      .filter(([, m]) => {
-        if (!m || typeof m !== "object") return false;
-        return ["botMk", "mtMk", "eotMk", "comment", "initials"].some(k => {
-          const v = m[k]; return v !== undefined && v !== null && v !== "";
-        });
-      }).map(([subj]) => subj);
-    return [...new Set([...classSubjects, ...existingMarksSubjects])];
+    // Gather subjects from all terms
+    const nested = migrateMarks(student?.marks);
+    const allTermSubjects = TERMS.flatMap(t =>
+      Object.entries(nested[t] || {})
+        .filter(([, m]) => {
+          if (!m || typeof m !== "object") return false;
+          return ["botMk", "mtMk", "eotMk", "comment", "initials"].some(k => {
+            const v = m[k]; return v !== undefined && v !== null && v !== "";
+          });
+        }).map(([subj]) => subj)
+    );
+    return [...new Set([...classSubjects, ...allTermSubjects])];
   };
 
   const allSelected  = students.length > 0 && selected.size === students.length;
@@ -839,10 +972,19 @@ const saveDetails = async (formData) => {
       )}
 
       {editStudent && (
-        <EditModal student={editStudent} subjects={getStudentSubjects(editStudent)} saving={saving}
-          onSave={saveMarks} onClose={() => setEditStudent(null)}
-          onChange={setMark} onExtra={setExtra} onConduct={setConduct}
-          onPhotoChange={setEditPhoto} />
+        <EditModal
+          student={editStudent}
+          subjects={getStudentSubjects(editStudent)}
+          saving={saving}
+          onSave={saveMarks}
+          onClose={() => setEditStudent(null)}
+          onChange={setMark}
+          onExtra={setExtra}
+          onConduct={setConduct}
+          onPhotoChange={setEditPhoto}
+          activeTerm={activeTerm}
+          onTermChange={setActiveTerm}
+        />
       )}
 
       {editingDetails && (

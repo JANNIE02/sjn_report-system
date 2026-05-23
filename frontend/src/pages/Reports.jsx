@@ -7,11 +7,32 @@ import { getSubjectsForClass } from "./Settings";
 
 const BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
+const TERMS = ["T1", "T2", "T3"];
+
 const PRE_PRIMARY_CLASSES = ["BABY", "MIDDLE", "TOP"];
 const isPrePrimary = (cls) =>
   PRE_PRIMARY_CLASSES.some(p =>
     (cls || "").toUpperCase().replace(/[-_]/g, " ").trim() === p
   );
+
+// ── Extract flat marks for a given term (handles both old and new format) ──
+function getMarksForTerm(rawMarks, term) {
+  if (!rawMarks || typeof rawMarks !== "object") return {};
+  const keys = Object.keys(rawMarks);
+  if (keys.length === 0) return {};
+  // New term-nested format
+  if (keys.every(k => TERMS.includes(k))) {
+    return rawMarks[term] || {};
+  }
+  // Old flat format — treat as T1
+  if (term === "T1") return rawMarks;
+  return {};
+}
+
+// ── Inject correct term's marks into a student object for rendering ──
+function studentForTerm(s, term) {
+  return { ...s, marks: getMarksForTerm(s.marks, term) };
+}
 
 const B = "1px solid #888";
 
@@ -79,7 +100,6 @@ function prePrimaryGrade(mk) {
   if (m >= 45) return "E";
   return "F";
 }
-
 
 function primaryAutoComment(mk) {
   const m = parseFloat(mk);
@@ -180,8 +200,7 @@ function htDivisionAutoComment(division) {
 
 // ── PRIMARY REPORT CARD ────────────────────────────────────
 const ReportCard = memo(function ReportCard({ s, settings }) {
-const subjects = getSubjectsForClass(s?.class || "", settings) || [];
-//console.log("CLASS:", s.class, "SUBJECTS:", subjects, "SETTINGS:", settings.classSubjects);
+  const subjects    = getSubjectsForClass(s?.class || "", settings) || [];
   const marks       = s.marks || {};
   const renderMaybe = (v) => (v === undefined || v === null || v === "" ? "" : v);
 
@@ -233,13 +252,8 @@ const subjects = getSubjectsForClass(s?.class || "", settings) || [];
       <Watermark />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
 
-        {/* ── Header with badge ── */}
         <div style={{ display: "flex", alignItems: "center", marginBottom: "3mm" }}>
-          <img
-            src={LOGO_B64}
-            alt="School Badge"
-            style={{ width: "18mm", height: "18mm", objectFit: "contain", flexShrink: 0, marginRight: "3mm" }}
-          />
+          <img src={LOGO_B64} alt="School Badge" style={{ width: "18mm", height: "18mm", objectFit: "contain", flexShrink: 0, marginRight: "3mm" }} />
           <div style={{ flex: 1, textAlign: "center" }}>
             <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
             <div style={{ fontSize: "8pt" }}>{settings.address}</div>
@@ -250,14 +264,12 @@ const subjects = getSubjectsForClass(s?.class || "", settings) || [];
           </div>
         </div>
 
-        {/* ── Student info row ── */}
         <div style={{ display: "flex", gap: "4mm", marginBottom: "3mm", alignItems: "flex-start" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
             {s.photoUrl
               ? <img src={s.photoUrl} alt={s.name} style={{ width: "20mm", height: "24mm", objectFit: "cover", border: B }} />
               : <div style={{ width: "20mm", height: "24mm", border: B }}></div>}
           </div>
-
           <div style={{ flex: 1, fontSize: "8.5pt" }}>
             <div style={{ fontSize: "11pt", fontWeight: 900, marginBottom: "2mm" }}>{s.name}</div>
             <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Class </span><span>{s.class || ""}</span></div>
@@ -266,7 +278,6 @@ const subjects = getSubjectsForClass(s?.class || "", settings) || [];
             <div><span style={{ fontWeight: 700 }}>House </span><span>{s.house || ""}</span></div>
             <div style={{ marginTop: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span>{s.studentId || ""}</span></div>
           </div>
-
           <div style={{ border: B, flexShrink: 0, minWidth: "45mm" }}>
             <div style={{ textAlign: "center", fontWeight: 700, fontSize: "8.5pt", borderBottom: B, padding: "1.5mm 3mm", background: "transparent" }}>POSITIONING</div>
             <div style={{ display: "flex", borderBottom: B }}>
@@ -412,13 +423,8 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
       <Watermark />
       <div style={{ position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
 
-        {/* ── Header with badge ── */}
         <div style={{ display: "flex", alignItems: "center", marginBottom: "3mm" }}>
-          <img
-            src={LOGO_B64}
-            alt="School Badge"
-            style={{ width: "18mm", height: "18mm", objectFit: "contain", flexShrink: 0, marginRight: "3mm" }}
-          />
+          <img src={LOGO_B64} alt="School Badge" style={{ width: "18mm", height: "18mm", objectFit: "contain", flexShrink: 0, marginRight: "3mm" }} />
           <div style={{ flex: 1, textAlign: "center" }}>
             <div style={{ fontSize: "22pt", fontWeight: 900 }}>{settings.schoolName}</div>
             <div style={{ fontSize: "8pt" }}>{settings.address}</div>
@@ -429,14 +435,12 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
           </div>
         </div>
 
-        {/* ── Student info row ── */}
         <div style={{ display: "flex", gap: "4mm", marginBottom: "3mm", alignItems: "flex-start" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
             {s.photoUrl
               ? <img src={s.photoUrl} alt={s.name} style={{ width: "20mm", height: "24mm", objectFit: "cover", border: B }} />
               : <div style={{ width: "20mm", height: "24mm", border: B }}></div>}
           </div>
-
           <div style={{ flex: 1, fontSize: "8.5pt" }}>
             <div style={{ fontSize: "11pt", fontWeight: 900, marginBottom: "2mm" }}>{s.name}</div>
             <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>Class </span><span>{s.class || ""}</span></div>
@@ -445,8 +449,6 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
             <div style={{ marginBottom: "1.5mm" }}><span style={{ fontWeight: 700 }}>SchPay </span><span>{s.studentId || ""}</span></div>
             <div><span style={{ fontWeight: 700 }}>House </span><span>{s.house || ""}</span></div>
           </div>
-
-         
         </div>
 
         <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "7.5pt", marginBottom: "2mm" }}>
@@ -462,7 +464,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
             </tr>
           </thead>
           <tbody>
-    {rows.map(r => (
+            {rows.map(r => (
               <tr key={r.subj}>
                 <td style={TD("left", true)}>{r.subj}</td>
                 <td style={{ ...TD("center"), borderRight: "none" }}>{renderMaybe(r.botMk)}</td>
@@ -496,15 +498,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
           <tbody>
             <tr>
               <td style={{ border: B, padding: "1mm 2mm", fontWeight: 700, fontSize: "7.5pt", background: "transparent", width: "24mm" }}>GRADING SCALE</td>
-              {[["A+","90-100"],
-  ["A","85-89"],
-  ["B+","70-79"],
-  ["B","65-69"],
-  ["C+","60-64"],
-  ["C","55-59"],
-  ["D","50-54"],
-  ["E","45-49"],
-  ["F","0-44"]].map(([g, r]) => (
+              {[["A+","90-100"],["A","85-89"],["B+","70-79"],["B","65-69"],["C+","60-64"],["C","55-59"],["D","50-54"],["E","45-49"],["F","0-44"]].map(([g, r]) => (
                 <td key={g} style={{ border: B, padding: "1mm 2mm", textAlign: "center", background: "transparent" }}>
                   <div style={{ fontWeight: 700 }}>{g}</div><div>{r}</div>
                 </td>
@@ -606,7 +600,7 @@ const MarksImport = memo(function MarksImport() {
           mtMk:  s.marks?.[subj]?.mtMk  ?? "",
           eotMk: s.marks?.[subj]?.eotMk ?? "",
           initials: s.marks?.[subj]?.initials ?? "",
-         comment:  s.marks?.[subj]?.comment  ?? "",
+          comment:  s.marks?.[subj]?.comment  ?? "",
         };
       });
     });
@@ -696,6 +690,7 @@ export default function Reports() {
   const [settings,       setSettings]       = useState(null);
   const [cls,            setCls]            = useState("");
   const [classes,        setClasses]        = useState([]);
+  const [printTerm,      setPrintTerm]      = useState("T1");
   const [preview,        setPreview]        = useState([]);
   const [previewPage,    setPreviewPage]    = useState(0);
   const [activeTab,      setActiveTab]      = useState("print");
@@ -709,30 +704,26 @@ export default function Reports() {
   const [studentSearch,  setStudentSearch]  = useState("");
   const fileRef = useRef();
 
-  // Fetch students once on mount
-useEffect(() => {
-  getStudents().then(d => {
-    setStudents(d);
-    setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
-  });
-}, []);
-
-// Re-fetch students whenever the print tab is active
-useEffect(() => {
-  if (activeTab === "print") {
+  useEffect(() => {
     getStudents().then(d => {
       setStudents(d);
       setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
     });
-  }
-}, [activeTab]);
+  }, []);
 
-  // Fetch settings on mount
+  useEffect(() => {
+    if (activeTab === "print") {
+      getStudents().then(d => {
+        setStudents(d);
+        setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
+      });
+    }
+  }, [activeTab]);
+
   useEffect(() => {
     getSettings().then(setSettings);
   }, []);
 
-  // Re-fetch settings whenever the print tab is active
   useEffect(() => {
     if (activeTab === "print") {
       getSettings().then(setSettings);
@@ -749,7 +740,7 @@ useEffect(() => {
     const q = studentSearch.toLowerCase();
     return students.filter(s => (s.name || "").toLowerCase().includes(q));
   }, [studentSearch, students]);
- 
+
   const PAGE_SIZE    = 10;
   const totalPages   = Math.ceil(preview.length / PAGE_SIZE);
   const visibleCards = useMemo(
@@ -757,7 +748,11 @@ useEffect(() => {
     [preview, previewPage]
   );
 
+  // Prepare a student with the right term's marks injected
+  const prepareForTerm = useCallback((s) => studentForTerm(s, printTerm), [printTerm]);
+
   const doPrint = useCallback((list) => {
+    const termList = list.map(prepareForTerm);
     const old = document.getElementById("sjn-print-root");
     if (old) old.remove();
     const container = document.createElement("div");
@@ -767,7 +762,7 @@ useEffect(() => {
     const root = ReactDOM.createRoot(container);
     root.render(
       <div>
-        {list.map(s => (
+        {termList.map(s => (
           <div key={s.id} style={{ pageBreakAfter: "always", breakAfter: "page" }}>
             {isPrePrimary(s.class)
               ? <PrePrimaryCard s={s} settings={settings} />
@@ -791,7 +786,7 @@ useEffect(() => {
       const pollInterval = setInterval(() => { if (!document.hidden) setTimeout(cleanup, 400); }, 500);
       setTimeout(cleanup, 60000);
     }, 800);
-  }, [settings]);
+  }, [settings, prepareForTerm]);
 
   const printAll    = useCallback(() => doPrint(cls ? students.filter(s => s.class === cls) : students), [doPrint, cls, students]);
   const printSingle = useCallback(() => { if (!selectedId) return alert("Select a student first."); doPrint(students.filter(s => s.id === selectedId)); }, [doPrint, selectedId, students]);
@@ -1045,6 +1040,28 @@ useEffect(() => {
 
       {activeTab === "print" && (
         <>
+          {/* ── Term selector bar ── */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, background: "#f0f6ff", border: "1px solid #bfdbfe", borderRadius: 10, padding: "12px 18px", marginBottom: 20 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: "#1e40af" }}>📅 Print Term:</span>
+            <div style={{ display: "flex", gap: 8 }}>
+              {TERMS.map(t => (
+                <button key={t} onClick={() => { setPrintTerm(t); clearPreview(); }}
+                  style={{
+                    padding: "7px 20px",
+                    background: printTerm === t ? "#2563a8" : "#fff",
+                    color:      printTerm === t ? "#fff"    : "#1a3a5c",
+                    border: `1.5px solid ${printTerm === t ? "#2563a8" : "#d1dbe8"}`,
+                    borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer",
+                  }}>
+                  {t}
+                </button>
+              ))}
+            </div>
+            <span style={{ fontSize: 12, color: "#6b7e96", marginLeft: 4 }}>
+              All previews and prints will use <strong style={{ color: "#2563a8" }}>{printTerm}</strong> marks
+            </span>
+          </div>
+
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, marginBottom: 20 }}>
             <div style={uiCard}>
               <div style={uiCardHead}>🏫 By Class</div>
@@ -1134,7 +1151,9 @@ useEffect(() => {
           {preview.length > 0 && (
             <div style={uiCard}>
               <div style={{ padding: "14px 20px", borderBottom: "1px solid #d1dbe8", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontWeight: 700, color: "#1a3a5c", fontSize: 15 }}>Preview — {preview.length} card{preview.length !== 1 ? "s" : ""}</span>
+                <span style={{ fontWeight: 700, color: "#1a3a5c", fontSize: 15 }}>
+                  Preview — {preview.length} card{preview.length !== 1 ? "s" : ""} · <span style={{ color: "#2563a8" }}>{printTerm}</span>
+                </span>
                 <div style={{ display: "flex", gap: 10 }}>
                   <button onClick={() => doPrint(preview)} style={btnPrimary}>🖨️ Print {preview.length} Card{preview.length !== 1 ? "s" : ""}</button>
                   <button onClick={clearPreview} style={btnOutline}>✕ Close</button>
@@ -1148,18 +1167,21 @@ useEffect(() => {
                 </div>
               )}
               <div style={{ padding: 24, background: "#fff" }}>
-                {visibleCards.map(s => (
-                  <div key={s.id} style={{ marginBottom: 40 }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, color: "#6b7e96", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.5px" }}>
-                      {s.name} — {s.class} {isPrePrimary(s.class) ? "🟣 Pre-Primary" : "🔵 Primary"}
+                {visibleCards.map(s => {
+                  const termS = prepareForTerm(s);
+                  return (
+                    <div key={s.id} style={{ marginBottom: 40 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: "#6b7e96", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                        {s.name} — {s.class} {isPrePrimary(s.class) ? "🟣 Pre-Primary" : "🔵 Primary"} · {printTerm}
+                      </div>
+                      <div style={{ transform: "scale(0.80)", transformOrigin: "top left", width: "125%", boxShadow: "none" }}>
+                        {isPrePrimary(s.class)
+                          ? <PrePrimaryCard s={termS} settings={settings} />
+                          : <ReportCard    s={termS} settings={settings} />}
+                      </div>
                     </div>
-                    <div style={{ transform: "scale(0.80)", transformOrigin: "top left", width: "125%", boxShadow: "none" }}>
-                      {isPrePrimary(s.class)
-                        ? <PrePrimaryCard s={s} settings={settings} />
-                        : <ReportCard    s={s} settings={settings} />}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}

@@ -20,6 +20,27 @@ const supabase = createClient(
 const DIST = path.join(__dirname, "..", "frontend", "dist");
 app.use(express.static(DIST));
 
+// ── Flatten term-nested marks to flat format for calcStudent ──
+// If marks are { T1: { Math: {...} }, T2: {...} }, extract the latest
+// term that has data. Old flat format passes through unchanged.
+const TERMS = ["T1", "T2", "T3"];
+
+function migrateMarks(marks) {
+  if (!marks || typeof marks !== "object") return {};
+  const keys = Object.keys(marks);
+  if (keys.length === 0) return {};
+  // Old flat format — pass through as-is
+  if (!keys.every(k => TERMS.includes(k))) return marks;
+  // Term-nested — find the latest term with data and use that
+  for (const term of ["T3", "T2", "T1"]) {
+    const termMarks = marks[term];
+    if (termMarks && Object.keys(termMarks).length > 0) {
+      return termMarks;
+    }
+  }
+  return {};
+}
+
 // Helpers
 async function getSettings() {
   const data = await db.getSetting("settings");
@@ -41,11 +62,11 @@ function reassignPositions(students) {
     byClass[key].push(s);
   });
   Object.values(byClass).forEach(group => {
-   group.sort((a, b) => {
-  const aggDiff = (a._calc?.finalAggTotal ?? 999) - (b._calc?.finalAggTotal ?? 999);
-  if (aggDiff !== 0) return aggDiff;
-  return parseFloat(b._calc?.average ?? 0) - parseFloat(a._calc?.average ?? 0);
-}); 
+    group.sort((a, b) => {
+      const aggDiff = (a._calc?.finalAggTotal ?? 999) - (b._calc?.finalAggTotal ?? 999);
+      if (aggDiff !== 0) return aggDiff;
+      return parseFloat(b._calc?.average ?? 0) - parseFloat(a._calc?.average ?? 0);
+    });
     group.forEach((s, i) => { s._calc.position = i + 1; s._calc.outOf = group.length; });
   });
 }
@@ -53,7 +74,8 @@ function reassignPositions(students) {
 async function loadAndCalc() {
   const raw      = await db.getAllStudents();
   const settings = await getSettings();
-  const calculated = raw.map(s => calcStudent(s, settings));
+  // Flatten term-nested marks before calculating — old flat marks pass through unchanged
+  const calculated = raw.map(s => calcStudent({ ...s, marks: migrateMarks(s.marks) }, settings));
   reassignPositions(calculated);
   return calculated;
 }
@@ -71,7 +93,7 @@ async function savePhoto(id, base64String) {
     .from("PHOTOS")
     .upload(filename, buffer, {
       contentType:  `image/${ext}`,
-      upsert:       true,   // overwrite if exists
+      upsert:       true,
     });
 
   if (error) {
@@ -79,7 +101,6 @@ async function savePhoto(id, base64String) {
     return "";
   }
 
-  // Get public URL
   const { data } = supabase.storage
     .from("PHOTOS")
     .getPublicUrl(filename);
@@ -101,7 +122,7 @@ app.get("/api/students/:id", async (req, res) => {
   const raw = await db.getStudentById(req.params.id);
   if (!raw) return res.status(404).json({ error: "Not found" });
   const all = await loadAndCalc();
-  res.json(all.find(x => x.id === req.params.id) || calcStudent(raw));
+  res.json(all.find(x => x.id === req.params.id) || calcStudent({ ...raw, marks: migrateMarks(raw.marks) }));
 });
 
 app.post("/api/students", async (req, res) => {
@@ -126,11 +147,14 @@ app.put("/api/students/:id", async (req, res) => {
     photoUrl = await savePhoto(req.params.id, req.body.photoBase64);
   }
   const { photoBase64, ...updates } = req.body;
-  const merged = calcStudent({ ...existing, ...updates, id: req.params.id, photoUrl });
-  const { _calc, ...toStore } = merged;
+  // Merge then flatten for calc — but store the full term-nested marks
+  const merged = { ...existing, ...updates, id: req.params.id, photoUrl };
+  const forCalc = { ...merged, marks: migrateMarks(merged.marks) };
+  const calculated = calcStudent(forCalc);
+  const { _calc, ...toStore } = { ...merged };
   await db.updateStudent(toStore);
   const all = await loadAndCalc();
-  res.json(all.find(x => x.id === req.params.id) || merged);
+  res.json(all.find(x => x.id === req.params.id) || calculated);
 });
 
 app.delete("/api/students/:id", async (req, res) => {

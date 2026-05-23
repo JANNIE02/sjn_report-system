@@ -3,6 +3,9 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { updateStudent } from "../api";
 import { getSubjectsForClass } from "./downloadClassList";
 
+const TERMS    = ["T1", "T2", "T3"];
+const TERM_KEY = { T1: "T1", T2: "T2", T3: "T3" };
+
 function autoComment(cls, mk) {
   const PRE = ["BABY", "MIDDLE", "TOP"];
   const isPre = PRE.some(p => (cls || "").toUpperCase().replace(/[-_]/g, " ").trim() === p);
@@ -28,6 +31,15 @@ function autoComment(cls, mk) {
   if (m >= 50) return "FAIRLY TRIED";
   if (m >= 45) return "WORK HARDER";
   return "IMPROVE";
+}
+
+// Migrate old flat marks → { T1: {...} }
+function migrateMarks(marks) {
+  if (!marks || typeof marks !== "object") return { T1: {} };
+  const keys = Object.keys(marks);
+  if (keys.length === 0) return { T1: {} };
+  if (keys.every(k => TERMS.includes(k))) return marks;
+  return { T1: marks };
 }
 
 const MARK_TYPES = ["BOT", "MT", "EOT"];
@@ -94,9 +106,9 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
   const [cls,            setCls]            = useState(classes[0] || "");
   const [subject,        setSubject]        = useState("");
   const [markType,       setMarkType]       = useState("BOT");
+  const [term,           setTerm]           = useState("T1");
   const [step,           setStep]           = useState("select");
 
-  // ── shared initials for the whole subject/class ──────────
   const [sharedInitials, setSharedInitials] = useState("");
 
   const [rows,    setRows]    = useState([]);
@@ -116,23 +128,27 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
       .filter(s => (s.class || "").trim() === cls.trim())
       .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
-    // When loading, detect if all students share the same initials — if so pre-fill shared box
+    // Get term-aware marks for each student
+    const termMarks = (s) => {
+      const nested = migrateMarks(s.marks);
+      return (nested[term] || {})[subject] || {};
+    };
+
     const existingInitials = classStudents
-      .map(s => s.marks?.[subject]?.initials || "")
+      .map(s => termMarks(s)?.initials || "")
       .filter(Boolean);
     const allSame = existingInitials.length > 0 && existingInitials.every(i => i === existingInitials[0]);
     setSharedInitials(allSame ? existingInitials[0] : "");
 
     setRows(classStudents.map(s => ({
       student:  s,
-      mark:     s.marks?.[subject]?.[mk]    ?? "",
-      comment:  s.marks?.[subject]?.comment ?? "",
-      // initials come from shared field, not per-row
+      mark:     termMarks(s)?.[mk]      ?? "",
+      comment:  termMarks(s)?.comment   ?? "",
       dirty: false,
     })));
     setSaved(0);
     setErrors({});
-  }, [students, cls, subject, markType]);
+  }, [students, cls, subject, markType, term]);
 
   const handleProceed = () => {
     if (!cls || !subject) return;
@@ -140,7 +156,6 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
     setStep("enter");
   };
 
-  // ── when shared initials change, mark all rows dirty ─────
   const handleSharedInitialsChange = (val) => {
     setSharedInitials(val);
     setRows(prev => prev.map(r => ({ ...r, dirty: true })));
@@ -161,7 +176,7 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
 
   const focusRow = (idx) => { const el = inputRefs.current[idx]; if (el) el.focus(); };
 
-const saveAll = async () => {
+  const saveAll = async () => {
     const dirty = rows.filter(r => r.dirty);
     if (!dirty.length && !sharedInitials) { showToast("No changes to save.", "info"); return; }
 
@@ -173,16 +188,22 @@ const saveAll = async () => {
 
     const results = await Promise.allSettled(
       toSave.map(async (row) => {
-        const existing     = row.student.marks || {};
-        const existingSubj = existing[subject]  || {};
+        // Get the full existing marks and migrate to term-nested format
+        const nestedMarks  = migrateMarks(row.student.marks);
+        const existingTerm = nestedMarks[term] || {};
+        const existingSubj = existingTerm[subject] || {};
+
         await updateStudent(row.student.id, {
           marks: {
-            ...existing,
-            [subject]: {
-              ...existingSubj,
-              [mk]:     row.mark,
-              comment:  row.comment || autoComment(cls, row.mark),
-              initials: sharedInitials || existingSubj.initials || "",
+            ...nestedMarks,
+            [term]: {
+              ...existingTerm,
+              [subject]: {
+                ...existingSubj,
+                [mk]:     row.mark,
+                comment:  row.comment || autoComment(cls, row.mark),
+                initials: sharedInitials || existingSubj.initials || "",
+              },
             },
           },
         });
@@ -204,7 +225,7 @@ const saveAll = async () => {
     setErrors(newErrors);
 
     if (Object.keys(newErrors).length === 0) {
-      showToast(`✅ Saved marks for ${successCount} student${successCount !== 1 ? "s" : ""}!`, "success");
+      showToast(`✅ Saved ${term} marks for ${successCount} student${successCount !== 1 ? "s" : ""}!`, "success");
       setRows(prev => prev.map(r => ({ ...r, dirty: false })));
       onSaved?.();
     } else {
@@ -242,7 +263,7 @@ const saveAll = async () => {
       >
         <div style={{
           background: "#fff", borderRadius: 16,
-          width: step === "enter" ? "min(1000px,98vw)" : "min(520px,98vw)",
+          width: step === "enter" ? "min(1000px,98vw)" : "min(560px,98vw)",
           padding: 0, overflow: "hidden",
           boxShadow: "0 20px 64px rgba(0,0,0,0.26)",
           animation: "bmPopIn 0.18s ease",
@@ -259,14 +280,14 @@ const saveAll = async () => {
               <div style={{ fontSize: 17, fontWeight: 800, letterSpacing: "0.2px" }}>📝 Bulk Mark Entry</div>
               {step === "enter" && (
                 <div style={{ fontSize: 12, color: "#93c5fd", marginTop: 3 }}>
-                  {cls} &nbsp;·&nbsp; {subject} &nbsp;·&nbsp; {markType} Marks
+                  {cls} &nbsp;·&nbsp; {subject} &nbsp;·&nbsp; {term} &nbsp;·&nbsp; {markType} Marks
                   &nbsp;·&nbsp; {rows.length} student{rows.length !== 1 ? "s" : ""}
                   &nbsp;·&nbsp; {entered} entered
                 </div>
               )}
               {step === "select" && (
                 <div style={{ fontSize: 12, color: "#93c5fd", marginTop: 3 }}>
-                  Choose a class, subject and term — then set the teacher initials once for all students
+                  Choose a class, term, subject and assessment period
                 </div>
               )}
             </div>
@@ -285,6 +306,24 @@ const saveAll = async () => {
                   <select value={cls} onChange={e => setCls(e.target.value)} style={sel}>
                     {classes.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
+                </div>
+
+                <div>
+                  <label style={lbl}>Term *</label>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {TERMS.map(t => (
+                      <button key={t} onClick={() => setTerm(t)}
+                        style={{
+                          flex: 1, padding: "9px 0",
+                          background: term === t ? "#1a3a5c" : "#f0f4f8",
+                          color:      term === t ? "#fff"    : "#1a3a5c",
+                          border: `1.5px solid ${term === t ? "#1a3a5c" : "#d1dbe8"}`,
+                          borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer",
+                        }}>
+                        {t}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>
@@ -335,7 +374,7 @@ const saveAll = async () => {
                   <span style={{ fontSize: 16 }}>👥</span>
                   <span>
                     <strong>{students.filter(s => (s.class || "").trim() === cls.trim()).length}</strong> learners
-                    in <strong>{cls}</strong> — entering <strong>{markType}</strong> marks for <strong>{subject}</strong>
+                    in <strong>{cls}</strong> — entering <strong>{term}</strong> <strong>{markType}</strong> marks for <strong>{subject}</strong>
                   </span>
                 </div>
               )}
@@ -357,7 +396,7 @@ const saveAll = async () => {
               <div style={{
                 padding: "12px 24px", background: "#f8fafd",
                 borderBottom: "1px solid #e2e8f0",
-                display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
+                display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap",
               }}>
                 <select value={cls} onChange={e => setCls(e.target.value)} style={{ ...sel, width: "auto", minWidth: 90 }}>
                   {classes.map(c => <option key={c} value={c}>{c}</option>)}
@@ -365,6 +404,22 @@ const saveAll = async () => {
                 <select value={subject} onChange={e => setSubject(e.target.value)} style={{ ...sel, width: "auto", minWidth: 110 }}>
                   {subjects.map(s => <option key={s} value={s}>{s}</option>)}
                 </select>
+
+                {/* Term pills */}
+                {TERMS.map(t => (
+                  <button key={t} onClick={() => setTerm(t)}
+                    style={{
+                      padding: "6px 14px",
+                      background: term === t ? "#1a3a5c" : "#fff",
+                      color:      term === t ? "#fff"    : "#6b7e96",
+                      border: `1.5px solid ${term === t ? "#1a3a5c" : "#d1dbe8"}`,
+                      borderRadius: 20, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                    }}>
+                    {t}
+                  </button>
+                ))}
+
+                {/* Mark type pills */}
                 {MARK_TYPES.map(t => (
                   <button key={t} onClick={() => setMarkType(t)}
                     style={{
@@ -378,7 +433,7 @@ const saveAll = async () => {
                   </button>
                 ))}
 
-                {/* ── SHARED INITIALS BOX ── */}
+                {/* SHARED INITIALS BOX */}
                 <div style={{
                   display: "flex", alignItems: "center", gap: 8,
                   background: "#fff", border: "1.5px solid #2563a8",
@@ -430,8 +485,7 @@ const saveAll = async () => {
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                   <thead>
                     <tr style={{ background: "#f0f4f8", position: "sticky", top: 0, zIndex: 2 }}>
-                      {["#", "Student", "Mark (0–100)", "Comment",
-                        // dynamic initials header shows the shared value if set
+                      {["#", "Student", `Mark (${term} · ${markType})`, "Comment",
                         sharedInitials ? `Initials (${sharedInitials})` : "Initials"
                       ].map(h => (
                         <th key={h} style={th}>{h}</th>
@@ -508,7 +562,6 @@ const saveAll = async () => {
                           />
                         </td>
 
-                        {/* initials column — shows shared value as read-only pill */}
                         <td style={{ ...td, textAlign: "center" }}>
                           {sharedInitials ? (
                             <span style={{
@@ -545,18 +598,18 @@ const saveAll = async () => {
                     display: "flex", alignItems: "center", gap: 8,
                     opacity: (saving || !hasChanges) ? 0.6 : 1,
                     cursor:  (saving || !hasChanges) ? "not-allowed" : "pointer",
-                    minWidth: 160, justifyContent: "center",
+                    minWidth: 180, justifyContent: "center",
                   }}
                 >
                   {saving
                     ? <><Spinner /> Saving…</>
-                    : `💾 Save ${dirtyCount > 0 ? dirtyCount + " change" + (dirtyCount !== 1 ? "s" : "") : "All"}`
+                    : `💾 Save ${term} ${dirtyCount > 0 ? dirtyCount + " change" + (dirtyCount !== 1 ? "s" : "") : "All"}`
                   }
                 </button>
 
                 <button onClick={() => setStep("select")} disabled={saving}
                   style={{ ...btnOutline, fontSize: 12 }}>
-                  ← Change Class / Subject
+                  ← Change Options
                 </button>
 
                 <div style={{ marginLeft: "auto", fontSize: 12, color: "#6b7e96" }}>
