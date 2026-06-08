@@ -20,18 +20,13 @@ const supabase = createClient(
 const DIST = path.join(__dirname, "..", "frontend", "dist");
 app.use(express.static(DIST));
 
-// ── Flatten term-nested marks to flat format for calcStudent ──
-// If marks are { T1: { Math: {...} }, T2: {...} }, extract the latest
-// term that has data. Old flat format passes through unchanged.
 const TERMS = ["T1", "T2", "T3"];
 
 function migrateMarks(marks) {
   if (!marks || typeof marks !== "object") return {};
   const keys = Object.keys(marks);
   if (keys.length === 0) return {};
-  // Old flat format — pass through as-is
   if (!keys.every(k => TERMS.includes(k))) return marks;
-  // Term-nested — find the latest term with data and use that
   for (const term of ["T3", "T2", "T1"]) {
     const termMarks = marks[term];
     if (termMarks && Object.keys(termMarks).length > 0) {
@@ -41,7 +36,6 @@ function migrateMarks(marks) {
   return {};
 }
 
-// Helpers
 async function getSettings() {
   const data = await db.getSetting("settings");
   return data || {};
@@ -74,13 +68,11 @@ function reassignPositions(students) {
 async function loadAndCalc() {
   const raw      = await db.getAllStudents();
   const settings = await getSettings();
-  // Flatten term-nested marks before calculating — old flat marks pass through unchanged
   const calculated = raw.map(s => calcStudent({ ...s, marks: migrateMarks(s.marks) }, settings));
   reassignPositions(calculated);
   return calculated;
 }
 
-// Upload photo to Supabase Storage — returns public URL
 async function savePhoto(id, base64String) {
   const matches = base64String.match(/^data:image\/(\w+);base64,(.+)$/);
   if (!matches) return "";
@@ -92,8 +84,8 @@ async function savePhoto(id, base64String) {
   const { error } = await supabase.storage
     .from("PHOTOS")
     .upload(filename, buffer, {
-      contentType:  `image/${ext}`,
-      upsert:       true,
+      contentType: `image/${ext}`,
+      upsert:      true,
     });
 
   if (error) {
@@ -108,16 +100,62 @@ async function savePhoto(id, base64String) {
   return `${data.publicUrl}?t=${Date.now()}`;
 }
 
-// STUDENTS
+// ── STUDENTS ──────────────────────────────────────────────────
 app.get("/api/students", async (req, res) => {
   const { class: cls, division, search } = req.query;
   let result = await loadAndCalc();
   if (cls)      result = result.filter(s => s.class === cls);
   if (division) result = result.filter(s => s._calc?.division === division);
   if (search)   result = result.filter(s => s.name.toLowerCase().includes(search.toLowerCase()));
-  res.json(result);
+
+  // Enrich with class history so frontend can resolve class per term
+  const { data: history } = await supabase
+    .from("class_history")
+    .select("student_id, old_class, new_class, term, year, recorded_at");
+
+  const historyByStudent = {};
+  (history || []).forEach(h => {
+    if (!historyByStudent[h.student_id]) historyByStudent[h.student_id] = [];
+    historyByStudent[h.student_id].push(h);
+  });
+
+  const enriched = result.map(s => ({
+    ...s,
+    _classHistory: historyByStudent[s.id] || [],
+  }));
+
+  res.json(enriched);
 });
 
+// ── CLASSES & REASSIGNMENT (must come before /api/students/:id) ──
+app.get("/api/classes", async (req, res) => {
+  const classes = await db.getDistinctClasses();
+  res.json(classes);
+});
+
+app.post("/api/students/reassign", async (req, res) => {
+  const { studentIds, newClass, term, year } = req.body;
+  if (!studentIds?.length || !newClass || !term || !year) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+  const errors = [];
+  for (const id of studentIds) {
+    const student = await db.getStudentById(id);
+    if (!student) { errors.push(`${id} not found`); continue; }
+    if (student.class === newClass) continue;
+    await db.logClassChange(student.id, student.class, newClass, term, year);
+    await db.updateStudent({ ...student, class: newClass });
+  }
+  if (errors.length) return res.status(207).json({ success: true, errors });
+  res.json({ success: true });
+});
+
+app.get("/api/students/:id/class-history", async (req, res) => {
+  const history = await db.getClassHistory(req.params.id);
+  res.json(history);
+});
+
+// ── STUDENT CRUD ──────────────────────────────────────────────
 app.get("/api/students/:id", async (req, res) => {
   const raw = await db.getStudentById(req.params.id);
   if (!raw) return res.status(404).json({ error: "Not found" });
@@ -147,7 +185,6 @@ app.put("/api/students/:id", async (req, res) => {
     photoUrl = await savePhoto(req.params.id, req.body.photoBase64);
   }
   const { photoBase64, ...updates } = req.body;
-  // Merge then flatten for calc — but store the full term-nested marks
   const merged = { ...existing, ...updates, id: req.params.id, photoUrl };
   const forCalc = { ...merged, marks: migrateMarks(merged.marks) };
   const calculated = calcStudent(forCalc);
@@ -162,7 +199,7 @@ app.delete("/api/students/:id", async (req, res) => {
   res.json({ success: true });
 });
 
-// STATS
+// ── STATS ─────────────────────────────────────────────────────
 app.get("/api/stats", async (req, res) => {
   const students  = await loadAndCalc();
   const classes   = [...new Set(students.map(s => s.class))].sort();
@@ -174,7 +211,7 @@ app.get("/api/stats", async (req, res) => {
   res.json({ total: students.length, classCount: classes.length, classes, divCounts });
 });
 
-// SETTINGS
+// ── SETTINGS ──────────────────────────────────────────────────
 app.get("/api/settings", async (req, res) => {
   res.json(await getSettings());
 });
@@ -184,13 +221,13 @@ app.put("/api/settings", async (req, res) => {
   res.json(await getSettings());
 });
 
-// SUBJECTS
+// ── SUBJECTS ──────────────────────────────────────────────────
 app.get("/api/subjects", async (req, res) => {
   const settings = await getSettings();
   res.json(settings.subjects || []);
 });
 
-// Catch-all
+// ── CATCH-ALL ─────────────────────────────────────────────────
 app.get("*", (req, res) => {
   const index = path.join(DIST, "index.html");
   if (fs.existsSync(index)) {

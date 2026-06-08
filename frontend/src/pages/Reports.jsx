@@ -28,6 +28,21 @@ function getMarksForTerm(rawMarks, term) {
   if (term === "T1") return rawMarks;
   return {};
 }
+function getClassForTerm(student, term) {
+  const termNum = term.replace("T", ""); // "T1" → "1"
+  const history = student._classHistory || [];
+
+  // Find the earliest "move away" from a class during or after this term
+  const move = history
+    .filter(h => String(h.term) === termNum)
+    .sort((a, b) => new Date(a.recorded_at) - new Date(b.recorded_at))[0];
+
+  // If a move happened in this term, they came FROM old_class
+  if (move) return move.old_class;
+
+  // No move in this term — they were already in their current class
+  return student.class;
+}
 
 // ── Inject correct term's marks into a student object for rendering ──
 function studentForTerm(s, term) {
@@ -245,7 +260,7 @@ const ReportCard = memo(function ReportCard({ s, settings }) {
   const finalAggTotal = s._calc?.finalAggTotal
     ?? rows.reduce((a, r) => a + (r.finalAgg || 0), 0);
 
-  const termLabel = settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3";
+  const termLabel = s._printTerm ?? (settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3");
 
   return (
     <div style={{ width: "100%", minHeight: "277mm", background: "#fff", fontFamily: "Arial, sans-serif", padding: "8mm 10mm", boxSizing: "border-box", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -416,7 +431,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
     [subjects, marks]
   );
 
-  const termLabel = settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3";
+  const termLabel = s._printTerm ?? (settings.term === "ONE" ? "T1" : settings.term === "TWO" ? "T2" : "T3");
 
   return (
     <div style={{ width: "100%", minHeight: "277mm", background: "#fff", fontFamily: "Arial, sans-serif", padding: "8mm 10mm", boxSizing: "border-box", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -749,7 +764,11 @@ export default function Reports() {
   );
 
   // Prepare a student with the right term's marks injected
-  const prepareForTerm = useCallback((s) => studentForTerm(s, printTerm), [printTerm]);
+  const prepareForTerm = useCallback((s) => ({
+  ...studentForTerm(s, printTerm),
+  class: getClassForTerm(s, printTerm), // ← show class they were in THAT term
+  _printTerm: printTerm, 
+}), [printTerm]);
 
   const doPrint = useCallback((list) => {
     const termList = list.map(prepareForTerm);

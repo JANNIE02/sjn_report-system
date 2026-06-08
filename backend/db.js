@@ -78,6 +78,34 @@ module.exports = {
       await supabase.from("settings").upsert({ key: k, value: v }, { onConflict: "key" });
     }
   },
+
+  // ── Class History ─────────────────────────────────────
+  async getDistinctClasses() {
+    const { data, error } = await supabase
+      .from("students")
+      .select("class");
+    if (error) { console.error(error); return []; }
+    return [...new Set(data.map(r => r.class).filter(Boolean))].sort();
+  },
+
+  async logClassChange(studentId, oldClass, newClass, term, year) {
+    const { error } = await supabase
+      .from("student_class_history")
+      .insert({ student_id: studentId, old_class: oldClass, new_class: newClass, term, year });
+    if (error) console.error(error);
+  },
+
+  async getClassHistory(studentId) {
+    const { data, error } = await supabase
+      .from("student_class_history")
+      .select("*")
+      .eq("student_id", studentId)
+      .order("year", { ascending: false })
+      .order("term", { ascending: false });
+    if (error) { console.error(error); return []; }
+    return data;
+  },
+
 };
 
 function parseStudent(row) {
@@ -90,11 +118,11 @@ function parseStudent(row) {
     house:      row.house,
     studentId:  row.student_id,
     photoUrl:   row.photo_url,
-    marks:      row.marks   || {},
+    marks:      row.marks      || {},
     ctComment:  row.ct_comment  || "",
     htComment:  row.ht_comment  || "",
     ctInitials: row.ct_initials || "",
-    conduct:    row.conduct || {},
+    conduct:    row.conduct     || {},
   };
 }
 
