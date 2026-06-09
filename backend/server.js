@@ -68,7 +68,12 @@ function reassignPositions(students) {
 async function loadAndCalc() {
   const raw      = await db.getAllStudents();
   const settings = await getSettings();
-  const calculated = raw.map(s => calcStudent({ ...s, marks: migrateMarks(s.marks) }, settings));
+  const calculated = raw.map(s => {
+    const flatMarks = migrateMarks(s.marks);          // flat marks for calcStudent only
+    const result    = calcStudent({ ...s, marks: flatMarks }, settings);
+    result.marks    = s.marks;                         // restore original nested marks
+    return result;
+  });
   reassignPositions(calculated);
   return calculated;
 }

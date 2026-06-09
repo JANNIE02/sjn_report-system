@@ -781,7 +781,7 @@ export default function Students() {
     showToast(`🗑️ ${count} student${count !== 1 ? "s" : ""} deleted successfully.`, "success");
     load();
   };
-
+ 
   const handlePhotoChange = e => {
     const file = e.target.files[0]; if (!file) return;
     compressImage(file, b64 => { setPhotoPreview(b64); setPhotoBase64(b64); });
