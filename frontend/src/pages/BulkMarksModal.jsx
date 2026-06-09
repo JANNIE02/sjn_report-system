@@ -106,11 +106,16 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
   const [cls,            setCls]            = useState(classes[0] || "");
   const [subject,        setSubject]        = useState("");
   const [markType,       setMarkType]       = useState("BOT");
-  const [term,           setTerm]           = useState("T1");
+
+  // ── Default to currentTerm from settings, fall back to T1 ──
+  const [term, setTerm] = useState(settings?.currentTerm || "T1");
+
+  useEffect(() => {
+    if (settings?.currentTerm) setTerm(settings.currentTerm);
+  }, [settings?.currentTerm]);
+
   const [step,           setStep]           = useState("select");
-
   const [sharedInitials, setSharedInitials] = useState("");
-
   const [rows,    setRows]    = useState([]);
   const [saving,  setSaving]  = useState(false);
   const [saved,   setSaved]   = useState(0);
@@ -128,7 +133,6 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
       .filter(s => (s.class || "").trim() === cls.trim())
       .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
-    // Get term-aware marks for each student
     const termMarks = (s) => {
       const nested = migrateMarks(s.marks);
       return (nested[term] || {})[subject] || {};
@@ -188,7 +192,6 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
 
     const results = await Promise.allSettled(
       toSave.map(async (row) => {
-        // Get the full existing marks and migrate to term-nested format
         const nestedMarks  = migrateMarks(row.student.marks);
         const existingTerm = nestedMarks[term] || {};
         const existingSubj = existingTerm[subject] || {};
@@ -300,6 +303,22 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
           {/* STEP 1: SELECT */}
           {step === "select" && (
             <div style={{ padding: 28 }}>
+
+              {/* Current term banner */}
+              {settings?.currentTerm && (
+                <div style={{
+                  background: "#eff6ff", border: "1px solid #bfdbfe",
+                  borderRadius: 8, padding: "9px 14px", marginBottom: 20,
+                  fontSize: 12, color: "#1e40af", display: "flex", alignItems: "center", gap: 8,
+                }}>
+                  <span>📅</span>
+                  <span>
+                    Current term is set to <strong>{settings.currentTerm}</strong> in Settings.
+                    Change it there if you need a different default.
+                  </span>
+                </div>
+              )}
+
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18, marginBottom: 24 }}>
                 <div>
                   <label style={lbl}>Class *</label>
@@ -319,10 +338,22 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
                           color:      term === t ? "#fff"    : "#1a3a5c",
                           border: `1.5px solid ${term === t ? "#1a3a5c" : "#d1dbe8"}`,
                           borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: "pointer",
+                          position: "relative",
                         }}>
                         {t}
+                        {/* dot indicator for current term */}
+                        {t === settings?.currentTerm && (
+                          <span style={{
+                            position: "absolute", top: 4, right: 6,
+                            width: 6, height: 6, borderRadius: "50%",
+                            background: term === t ? "#38bdf8" : "#2563a8",
+                          }} title="Current term" />
+                        )}
                       </button>
                     ))}
+                  </div>
+                  <div style={{ fontSize: 10, color: "#94a3b8", marginTop: 4 }}>
+                    • = current term from Settings
                   </div>
                 </div>
 
@@ -414,8 +445,16 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
                       color:      term === t ? "#fff"    : "#6b7e96",
                       border: `1.5px solid ${term === t ? "#1a3a5c" : "#d1dbe8"}`,
                       borderRadius: 20, fontSize: 11, fontWeight: 700, cursor: "pointer",
+                      position: "relative",
                     }}>
                     {t}
+                    {t === settings?.currentTerm && (
+                      <span style={{
+                        position: "absolute", top: 3, right: 5,
+                        width: 5, height: 5, borderRadius: "50%",
+                        background: term === t ? "#38bdf8" : "#2563a8",
+                      }} />
+                    )}
                   </button>
                 ))}
 

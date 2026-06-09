@@ -168,12 +168,18 @@ export default function Settings() {
                 <input value={form[key] || ""} onChange={e => set(key, e.target.value)} style={inp} />
               </div>
             ))}
-            <div>
-              <label style={lbl}>Term</label>
-              <select value={form.term || "THREE"} onChange={e => set("term", e.target.value)} style={inp}>
-                {["ONE", "TWO", "THREE"].map(t => <option key={t}>{t}</option>)}
-              </select>
-            </div>
+           <div>
+  <label style={lbl}>Term (Report Label)</label>
+  <select value={form.term || "THREE"} onChange={e => set("term", e.target.value)} style={inp}>
+    {["ONE", "TWO", "THREE"].map(t => <option key={t}>{t}</option>)}
+  </select>
+</div>
+<div>
+  <label style={lbl}>Current Term (for Mark Entry)</label>
+  <select value={form.currentTerm || "T1"} onChange={e => set("currentTerm", e.target.value)} style={inp}>
+    {["T1", "T2", "T3"].map(t => <option key={t}>{t}</option>)}
+  </select>
+</div>
           </div>
           <button onClick={save} style={saveBtn}>💾 Save Settings</button>
         </div>
