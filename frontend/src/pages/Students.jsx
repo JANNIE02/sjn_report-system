@@ -19,11 +19,9 @@ const isPrePrimary = (cls) =>
 // ── Migrate old flat marks → { T1: { ... } } ──────────────
 function migrateMarks(marks) {
   if (!marks || typeof marks !== "object") return { T1: {} };
-  // Already term-nested if keys are T1/T2/T3
   const keys = Object.keys(marks);
   if (keys.length === 0) return { T1: {} };
   if (keys.every(k => TERMS.includes(k))) return marks;
-  // Old flat format — wrap everything in T1
   return { T1: marks };
 }
 
@@ -418,8 +416,9 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
   const [photoSaving,  setPhotoSaving]  = useState(false);
   const [viewTerm,     setViewTerm]     = useState("T1");
 
-  // On open, default to the latest term that has data
+  // Resync localStudent and default to latest term with data whenever student changes
   useEffect(() => {
+    setLocalStudent(student);
     const nested = migrateMarks(student.marks);
     for (const t of ["T3", "T2", "T1"]) {
       const m = nested[t] || {};
@@ -429,7 +428,7 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
       }
     }
     setViewTerm("T1");
-  }, [student.id]);
+  }, [student.id, student.marks]);
 
   const termMarks = getTermMarks(localStudent.marks, viewTerm);
   const subjects  = Object.keys(termMarks).filter(k => termMarks[k]?.botMk || termMarks[k]?.mtMk || termMarks[k]?.eotMk);
@@ -481,7 +480,6 @@ function ViewModal({ student, onClose, onEdit, onEditDetails, onPhotoSave }) {
         <button onClick={onClose} style={closeBtn}>✕</button>
       </div>
 
-      {/* Term tabs for viewing */}
       <TermSelector value={viewTerm} onChange={setViewTerm} marks={localStudent.marks} />
 
       {subjects.length === 0 ? (
@@ -578,7 +576,6 @@ function EditModal({ student, subjects, saving, onSave, onClose, onChange, onExt
         <button onClick={onClose} style={closeBtn}>✕</button>
       </div>
 
-      {/* Term selector */}
       <TermSelector value={activeTerm} onChange={onTermChange} marks={student.marks} />
 
       <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 8, padding: "8px 14px", marginBottom: 16, fontSize: 12, color: "#1e40af" }}>
@@ -688,7 +685,6 @@ export default function Students() {
   const [confirmDelete,  setConfirmDelete]  = useState(false);
   const [bulkDeleting,   setBulkDeleting]   = useState(false);
   const [bulkMarks,      setBulkMarks]      = useState(false);
-  // Active term for the edit modal
   const [activeTerm,     setActiveTerm]     = useState("T1");
   const fileRef = useRef();
 
@@ -748,7 +744,6 @@ export default function Students() {
       conduct:   { ...(editingDetails.conduct || {}), lin: formData.lin },
       ...(editingDetails.photoBase64 !== undefined ? { photoBase64: editingDetails.photoBase64 } : {}),
     });
-
     setSaving(false);
     showToast(`✅ Details updated for ${formData.name}`, "success");
     setEditingDetails(null);
@@ -781,7 +776,7 @@ export default function Students() {
     showToast(`🗑️ ${count} student${count !== 1 ? "s" : ""} deleted successfully.`, "success");
     load();
   };
- 
+
   const handlePhotoChange = e => {
     const file = e.target.files[0]; if (!file) return;
     compressImage(file, b64 => { setPhotoPreview(b64); setPhotoBase64(b64); });
@@ -805,9 +800,7 @@ export default function Students() {
   const openEdit = (s) => {
     setViewStudent(null);
     const copy = JSON.parse(JSON.stringify(s));
-    // Migrate marks to term-nested format in the edit copy
     copy.marks = migrateMarks(copy.marks);
-    // Default to latest term that has data
     let defaultTerm = "T1";
     for (const t of ["T3", "T2", "T1"]) {
       const m = copy.marks[t] || {};
@@ -822,7 +815,6 @@ export default function Students() {
 
   const openEditDetails = s => { setViewStudent(null); setEditingDetails(JSON.parse(JSON.stringify(s))); };
 
-  // Mark change now targets the active term
   const setMark = (subj, key, val) => setEditStudent(prev => ({
     ...prev,
     marks: {
@@ -842,7 +834,6 @@ export default function Students() {
 
   const saveMarks = async () => {
     setSaving(true);
-    // marks is already term-nested at this point
     await updateStudent(editStudent.id, {
       marks: editStudent.marks,
       ctComment: editStudent.ctComment,
@@ -857,7 +848,6 @@ export default function Students() {
     setEditStudent(null); load();
   };
 
-  // Check if any term has marks
   const hasMarks = s => {
     const nested = migrateMarks(s.marks);
     return TERMS.some(t =>
@@ -867,7 +857,6 @@ export default function Students() {
 
   const getStudentSubjects = (student) => {
     const classSubjects = getSubjectsForClass(student?.class || "", settings) || [];
-    // Gather subjects from all terms
     const nested = migrateMarks(student?.marks);
     const allTermSubjects = TERMS.flatMap(t =>
       Object.entries(nested[t] || {})
@@ -965,10 +954,13 @@ export default function Students() {
       )}
 
       {viewStudent && (
-        <ViewModal student={viewStudent} onClose={() => setViewStudent(null)}
+        <ViewModal
+          student={students.find(s => s.id === viewStudent.id) || viewStudent}
+          onClose={() => setViewStudent(null)}
           onEdit={() => openEdit(viewStudent)}
           onEditDetails={() => openEditDetails(viewStudent)}
-          onPhotoSave={savePhoto} />
+          onPhotoSave={savePhoto}
+        />
       )}
 
       {editStudent && (
