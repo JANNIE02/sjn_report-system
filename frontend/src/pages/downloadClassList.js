@@ -141,7 +141,11 @@ function calcStudentMetrics(student, subjects, markKey, aggKey, isEOT) {
   return { count, totalAgg, totalMk, avg, division };
 }
 
-function buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal) {
+// NOTE: testLabel is now an explicit parameter (BOT / MT / EOT / FINAL).
+// Previously this function referenced `testLabel` without receiving it,
+// which threw a ReferenceError and broke every download. It's also what
+// lets the backend-aggregate lookup below correctly distinguish MT from BOT.
+function buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal, testLabel) {
   const computed = students.map((s) => {
     if (isFinal) {
       const backendAgg = s?._calc?.finalAggTotal;
@@ -165,8 +169,19 @@ function buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal) {
 
     // BOT / MT / EOT
     const metric = calcStudentMetrics(s, subjects, markKey, aggKey, isEOT);
-    const backendAgg = isEOT ? s?._calc?.eotAggTotal : s?._calc?.botAggTotal;
-    const backendDiv = isEOT ? s?._calc?.eotDivision : s?._calc?.botDivision;
+
+    // Only BOT and EOT have a backend-calculated aggregate on _calc.
+    // MT has none — it must always use the freshly computed `metric`,
+    // otherwise it falls through and shows the stale BOT aggregate.
+    const backendAgg =
+      testLabel === "EOT" ? s?._calc?.eotAggTotal :
+      testLabel === "BOT" ? s?._calc?.botAggTotal :
+      null;
+    const backendDiv =
+      testLabel === "EOT" ? s?._calc?.eotDivision :
+      testLabel === "BOT" ? s?._calc?.botDivision :
+      null;
+
     const useBackend = backendAgg != null;
     const sortAgg    = useBackend ? Number(backendAgg) : metric.totalAgg;
 
@@ -219,7 +234,7 @@ function buildSheetHTML({ students, subjects, className, settings, isEmpty, mark
 
   const rows = isEmpty
     ? Array.from({ length: 40 }, (_, i) => ({ _empty: true, no: i + 1 }))
-    : buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal);
+    : buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal, testLabel);
 
   const thStyle = `padding:5px 4px;font-size:9px;font-weight:700;text-align:center;background:#1a3a5c;color:#fff;border:1px solid #ccc;white-space:nowrap;`;
   const tdStyle = `padding:4px 3px;font-size:9px;text-align:center;border:1px solid #ddd;`;
@@ -467,7 +482,7 @@ export async function downloadExcelClassList(students, className, settings = {},
         "", "", "", "",
       ])
     : (() => {
-        const sorted = buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal);
+        const sorted = buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal, testLabel);
         return sorted.map((s) => {
           const subjectVals = subjects.flatMap((subj) => {
             const m = s.marks?.[subj] || {};
