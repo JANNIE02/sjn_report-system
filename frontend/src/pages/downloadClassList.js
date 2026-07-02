@@ -176,10 +176,12 @@ function buildSortedRows(students, subjects, markKey, aggKey, isEOT, isFinal, te
     const backendAgg =
       testLabel === "EOT" ? s?._calc?.eotAggTotal :
       testLabel === "BOT" ? s?._calc?.botAggTotal :
+      testLabel === "MT"  ? s?._calc?.mtAggTotal  :
       null;
     const backendDiv =
       testLabel === "EOT" ? s?._calc?.eotDivision :
       testLabel === "BOT" ? s?._calc?.botDivision :
+      testLabel === "MT"  ? s?._calc?.mtDivision  :
       null;
 
     const useBackend = backendAgg != null;
