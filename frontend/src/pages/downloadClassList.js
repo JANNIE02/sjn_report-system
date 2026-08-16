@@ -82,7 +82,7 @@ function getNurseryGrade(mark) {
   const m = Number(mark);
   if (isNaN(m) || mark === "" || mark === null || mark === undefined) return "";
   if (m >= 90) return "A+";
-  if (m >= 85) return "A";
+  if (m >= 80) return "A";
   if (m >= 70) return "B+";
   if (m >= 65) return "B";
   if (m >= 60) return "C+";

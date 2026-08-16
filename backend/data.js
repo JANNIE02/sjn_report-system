@@ -160,7 +160,7 @@ const calcDivision = (aggTotal, count, marksObj, termAggKey) => {
       if (!vals.length) return "X";
       const termAvg = vals.reduce((a, b) => a + b, 0) / vals.length;
       return termAvg >= 90 ? "A+" :
-             termAvg >= 85 ? "A"  :
+             termAvg >= 80 ? "A"  :
              termAvg >= 70 ? "B+" :
              termAvg >= 65 ? "B"  :
              termAvg >= 60 ? "C+" :
@@ -189,7 +189,7 @@ const calcDivision = (aggTotal, count, marksObj, termAggKey) => {
     const avgNum = parseFloat(avg);
     finalDivision =
       avgNum >= 90 ? "A+" :
-      avgNum >= 85 ? "A"  :
+      avgNum >= 80 ? "A"  :
       avgNum >= 70 ? "B+" :
       avgNum >= 65 ? "B"  :
       avgNum >= 60 ? "C+" :
