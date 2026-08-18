@@ -106,7 +106,7 @@ function prePrimaryGrade(mk) {
   const m = parseFloat(mk);
   if (isNaN(m)) return "";
   if (m >= 90) return "A+";
-  if (m >= 85) return "A";
+  if (m >= 80) return "A";
   if (m >= 70) return "B+";
   if (m >= 65) return "B";
   if (m >= 60) return "C+";
@@ -134,7 +134,7 @@ function prePrimaryAutoComment(mk) {
   const m = parseFloat(mk);
   if (isNaN(m)) return "AVOID MISSING EXAMS";
   if (m >= 90) return "EXCELLENT";
-  if (m >= 85) return "V. GOOD";
+  if (m >= 80) return "V. GOOD";
   if (m >= 70) return "GOOD";
   if (m >= 65) return "Q.GOOD";
   if (m >= 60) return "F.GOOD";
@@ -513,7 +513,7 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
           <tbody>
             <tr>
               <td style={{ border: B, padding: "1mm 2mm", fontWeight: 700, fontSize: "7.5pt", background: "transparent", width: "24mm" }}>GRADING SCALE</td>
-              {[["A+","90-100"],["A","85-89"],["B+","70-79"],["B","65-69"],["C+","60-64"],["C","55-59"],["D","50-54"],["E","45-49"],["F","0-44"]].map(([g, r]) => (
+              {[["A+","90-100"],["A","80-89"],["B+","70-79"],["B","65-69"],["C+","60-64"],["C","55-59"],["D","50-54"],["E","45-49"],["F","0-44"]].map(([g, r]) => (
                 <td key={g} style={{ border: B, padding: "1mm 2mm", textAlign: "center", background: "transparent" }}>
                   <div style={{ fontWeight: 700 }}>{g}</div><div>{r}</div>
                 </td>
