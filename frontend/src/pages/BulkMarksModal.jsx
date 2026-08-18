@@ -160,6 +160,13 @@ export default function BulkMarksModal({ classes, settings, students, onClose, o
     setStep("enter");
   };
 
+
+    useEffect(() => {
+    if (step === "enter" && cls && subject) {
+      buildRows();
+    }
+  }, [step, cls, subject, markType, term, buildRows]);
+
   const handleSharedInitialsChange = (val) => {
     setSharedInitials(val);
     setRows(prev => prev.map(r => ({ ...r, dirty: true })));
