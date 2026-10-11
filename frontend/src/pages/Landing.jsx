@@ -38,7 +38,7 @@ export default function Landing() {
       <main className="sp-text">
         <p className="sp-greet">{greeting()}</p>
         <h1 className="sp-title">Welcome to {school}</h1>
-        <p className="sp-lead">Enter marks, check results and print report cards, all in one place.</p>
+        <p className="sp-lead"></p>
 
         <button className="sp-btn" onClick={() => navigate("/dashboard")} autoFocus>
           Continue
