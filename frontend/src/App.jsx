@@ -5,9 +5,11 @@ import Students  from "./pages/Students";
 import Reports   from "./pages/Reports";
 import Settings  from "./pages/Settings";
 import ClassManager from "./pages/Classmanager";
+import Landing from "./pages/Landing";
 
 const NAV = [
-  { to: "/",         icon: "📊", label: "Dashboard" },
+  { to: "/",         icon: "🏠", label: "Home"      },
+  { to: "/dashboard", icon: "📊", label: "Dashboard" },
   { to: "/students", icon: "👨‍🎓", label: "Students"  },
   { to: "/reports",  icon: "📄", label: "Reports"   },
   { to: "/settings", icon: "⚙️",  label: "Settings"  },
@@ -68,7 +70,8 @@ export default function App() {
       {/* ── MAIN ── */}
       <div style={{ marginLeft: 220, flex: 1 }}>
         <Routes>
-          <Route path="/"         element={<Dashboard />} />  
+          <Route path="/"          element={<Landing />}   />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students" element={<Students />}  />
           <Route path="/reports"  element={<Reports />}   />
           <Route path="/settings" element={<Settings />}  />
