@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, NavLink } from "react-router-dom";
+import { Routes, Route, NavLink, useLocation } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import Students  from "./pages/Students";
 import Reports   from "./pages/Reports";
@@ -8,7 +8,6 @@ import ClassManager from "./pages/Classmanager";
 import Landing from "./pages/Landing";
 
 const NAV = [
-  { to: "/",         icon: "🏠", label: "Home"      },
   { to: "/dashboard", icon: "📊", label: "Dashboard" },
   { to: "/students", icon: "👨‍🎓", label: "Students"  },
   { to: "/reports",  icon: "📄", label: "Reports"   },
@@ -17,6 +16,11 @@ const NAV = [
 ];
 
 export default function App() {
+  const { pathname } = useLocation();
+
+  // The welcome screen is shown on its own, without the sidebar.
+  if (pathname === "/") return <Landing />;
+
   return (
     <div style={{ display: "flex", minHeight: "100vh" }}>
 
@@ -70,7 +74,6 @@ export default function App() {
       {/* ── MAIN ── */}
       <div style={{ marginLeft: 220, flex: 1 }}>
         <Routes>
-          <Route path="/"          element={<Landing />}   />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/students" element={<Students />}  />
           <Route path="/reports"  element={<Reports />}   />
