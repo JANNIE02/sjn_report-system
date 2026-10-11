@@ -11,6 +11,9 @@ build/
 .env.development
 .env.production
 
+# Database backups (contain children's records, never commit)
+backend/backups/
+
 # Logs
 *.log
 npm-debug.log*
