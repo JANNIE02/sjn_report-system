@@ -559,146 +559,6 @@ const PrePrimaryCard = memo(function PrePrimaryCard({ s, settings }) {
   );
 });
 
-// ── MARKS ROW ─────────────────────────────────────────────
-const MarksRow = memo(function MarksRow({ s, i, subjects, marks, setMark }) {
-  return (
-    <tr style={{ background: i % 2 === 0 ? "#fff" : "#fafbfd" }}>
-      <td style={{ padding: "6px 14px", border: "1px solid #d1dbe8", fontWeight: 600, color: "#1a3a5c", position: "sticky", left: 0, background: i % 2 === 0 ? "#fff" : "#fafbfd", zIndex: 1 }}>
-        {s.name}
-      </td>
-      {subjects.map(subj =>
-        ["botMk", "mtMk", "eotMk"].map(key => (
-          <td key={subj + key} style={{ padding: "4px 6px", border: "1px solid #d1dbe8", textAlign: "center" }}>
-            <input
-              type="number" min="0" max="100"
-              value={marks[subj]?.[key] ?? ""}
-              onChange={e => setMark(s.id, subj, key, e.target.value)}
-              style={{ width: 52, padding: "4px 6px", border: "1px solid #d1dbe8", borderRadius: 4, fontSize: 12, textAlign: "center" }}
-            />
-          </td>
-        ))
-      )}
-    </tr>
-  );
-});
-
-// ── MARKS IMPORT ───────────────────────────────────────────
-const MarksImport = memo(function MarksImport() {
-  const [students, setStudents] = useState([]);
-  const [classes,  setClasses]  = useState([]);
-  const [cls,      setCls]      = useState("");
-  const [subjects, setSubjects] = useState([]);
-  const [marks,    setMarks]    = useState({});
-  const [saving,   setSaving]   = useState(false);
-  const [msg,      setMsg]      = useState("");
-
-  useEffect(() => {
-    fetch(`${BASE}/api/students`).then(r => r.json()).then(d => {
-      setStudents(d);
-      setClasses([...new Set(d.map(s => s.class).filter(Boolean))].sort());
-    });
-    fetch(`${BASE}/api/subjects`).then(r => r.json()).then(setSubjects);
-  }, []);
-
-  const filtered = useMemo(
-    () => cls ? students.filter(s => s.class === cls) : students,
-    [cls, students]
-  );
-
-  useEffect(() => {
-    const m = {};
-    filtered.forEach(s => {
-      m[s.id] = {};
-      subjects.forEach(subj => {
-        m[s.id][subj] = {
-          botMk: s.marks?.[subj]?.botMk ?? "",
-          mtMk:  s.marks?.[subj]?.mtMk  ?? "",
-          eotMk: s.marks?.[subj]?.eotMk ?? "",
-          initials: s.marks?.[subj]?.initials ?? "",
-          comment:  s.marks?.[subj]?.comment  ?? "",
-        };
-      });
-    });
-    setMarks(m);
-  }, [cls, students, subjects]);
-
-  const setMark = useCallback((sid, subj, key, val) => {
-    setMarks(prev => ({
-      ...prev,
-      [sid]: { ...prev[sid], [subj]: { ...(prev[sid]?.[subj] || {}), [key]: val } },
-    }));
-  }, []);
-
-  const saveAll = useCallback(async () => {
-    setSaving(true); setMsg("");
-    await Promise.all(
-      filtered.map(s =>
-        fetch(`${BASE}/api/students/${s.id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ marks: marks[s.id] || {} }),
-        })
-      )
-    );
-    setSaving(false);
-    setMsg(`✅ Marks saved for ${filtered.length} students!`);
-  }, [filtered, marks]);
-
-  return (
-    <div>
-      {msg && (
-        <div style={{ background: "#dcfce7", color: "#166534", border: "1px solid #bbf7d0", borderRadius: 8, padding: "12px 16px", marginBottom: 16, fontSize: 13 }}>
-          {msg}
-        </div>
-      )}
-      <div style={{ display: "flex", gap: 12, marginBottom: 20, alignItems: "center", flexWrap: "wrap" }}>
-        <select value={cls} onChange={e => setCls(e.target.value)} style={{ padding: "9px 12px", border: "1.5px solid #d1dbe8", borderRadius: 7, fontSize: 13, minWidth: 160 }}>
-          <option value="">— Select a Class —</option>
-          {classes.map(c => <option key={c}>{c}</option>)}
-        </select>
-        <span style={{ fontSize: 13, color: "#6b7e96" }}>{filtered.length} students</span>
-        <button onClick={saveAll} disabled={saving} style={{ marginLeft: "auto", padding: "9px 20px", background: "#2563a8", color: "#fff", border: "none", borderRadius: 7, fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-          {saving ? "Saving…" : "💾 Save All Marks"}
-        </button>
-      </div>
-
-      {filtered.length === 0 && (
-        <div style={{ padding: 32, textAlign: "center", color: "#6b7e96", background: "#fff", borderRadius: 10, border: "1px solid #d1dbe8" }}>
-          Select a class above to start entering marks.
-        </div>
-      )}
-
-      {filtered.length > 0 && (
-        <div style={{ overflowX: "auto", background: "#fff", borderRadius: 10, border: "1px solid #d1dbe8" }}>
-          <table style={{ borderCollapse: "collapse", fontSize: 12, whiteSpace: "nowrap" }}>
-            <thead>
-              <tr style={{ background: "#f0f4f8" }}>
-                <th style={{ padding: "8px 14px", border: "1px solid #d1dbe8", fontWeight: 700, color: "#6b7e96", position: "sticky", left: 0, background: "#f0f4f8", minWidth: 160, zIndex: 2 }}>Student</th>
-                {subjects.map(subj => (
-                  <th key={subj} colSpan={3} style={{ padding: "8px 12px", border: "1px solid #d1dbe8", fontWeight: 700, color: "#1a3a5c", textAlign: "center", minWidth: 180 }}>{subj}</th>
-                ))}
-              </tr>
-              <tr style={{ background: "#fafbfd" }}>
-                <th style={{ padding: "6px 14px", border: "1px solid #d1dbe8", position: "sticky", left: 0, background: "#fafbfd", zIndex: 2 }}></th>
-                {subjects.map(subj =>
-                  ["BOT", "MT", "EOT"].map(t => (
-                    <th key={subj + t} style={{ padding: "6px 8px", border: "1px solid #d1dbe8", fontWeight: 600, color: "#6b7e96", textAlign: "center", minWidth: 58 }}>{t}</th>
-                  ))
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((s, i) => (
-                <MarksRow key={s.id} s={s} i={i} subjects={subjects} marks={marks[s.id] || {}} setMark={setMark} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-});
-
 // ── MAIN REPORTS COMPONENT ─────────────────────────────────
 export default function Reports() {
   const [students,       setStudents]       = useState([]);
@@ -1050,7 +910,7 @@ export default function Reports() {
       <h1 style={{ fontSize: 20, fontWeight: 800, color: "#1a3a5c", marginBottom: 22 }}>Reports</h1>
 
       <div style={{ display: "flex", borderBottom: "2px solid #d1dbe8", marginBottom: 24 }}>
-        {[["print","🖨️ Print Reports"],["marks","📊 Import Marks"],["import","📥 Import Students"]].map(([key, label]) => (
+        {[["print","🖨️ Print Reports"],["import","📥 Import Students"]].map(([key, label]) => (
           <button key={key} onClick={() => setActiveTab(key)} style={{ padding: "10px 22px", fontSize: 13, fontWeight: 600, border: "none", background: "transparent", cursor: "pointer", color: activeTab === key ? "#2563a8" : "#6b7e96", borderBottom: activeTab === key ? "2px solid #2563a8" : "2px solid transparent", marginBottom: -2 }}>
             {label}
           </button>
@@ -1206,8 +1066,6 @@ export default function Reports() {
           )}
         </>
       )}
-
-      {activeTab === "marks" && <MarksImport />}
 
       {activeTab === "import" && (
         <div>
